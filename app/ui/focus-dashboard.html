@@ -25,7 +25,18 @@
 <main class="focus-host">
   <header class="focus-host-header" hidden><strong id="moduleTitle">Hồ sơ nộp đơn</strong><span id="activeKind"></span><span id="activeFileName"></span><span id="filePill"></span></header>
 
-  <ol class="glass-workflow" aria-label="Tiến trình hồ sơ"><li><button data-step="0" aria-label="Chọn PDF"><span>1</span><b>Chọn PDF</b></button></li><li><button data-step="1" aria-label="Dữ liệu đơn"><span>2</span><b>Dữ liệu đơn</b></button></li><li><button data-step="2" aria-label="Báo cáo"><span>3</span><b>Báo cáo</b></button></li><li><button data-step="3" aria-label="Xuất Word"><span>4</span><b>Xuất Word</b></button></li></ol>
+  <div class="glass-flowbar">
+    <nav class="focus-case-switcher focus-direct-kinds" aria-label="Chọn loại hồ sơ"><div role="group" aria-label="Loại hồ sơ">
+      <button type="button" data-kind="patent">Sáng chế</button>
+      <button type="button" data-kind="utility_solution">Giải pháp hữu ích</button>
+      <button type="button" data-kind="industrial_design">Kiểu dáng công nghiệp</button>
+    </div></nav>
+    <ol class="glass-workflow" aria-label="Tiến trình hồ sơ"><li><button data-step="0" aria-label="Chọn PDF"><span>1</span><b>Chọn PDF</b></button></li><li><button data-step="1" aria-label="Dữ liệu đơn" disabled><span>2</span><b>Dữ liệu đơn</b></button></li><li><button data-step="2" aria-label="Báo cáo" disabled><span>3</span><b>Báo cáo</b></button></li><li><button data-step="3" aria-label="Xuất Word" disabled><span>4</span><b>Xuất Word</b></button></li></ol>
+    <div class="glass-flow-actions" role="group" aria-label="Chuyển bước">
+      <button type="button" class="glass-flow-back" aria-label="Quay lại" title="Quay lại" disabled><span aria-hidden="true">‹</span> <b>Quay lại</b></button>
+      <button type="button" class="glass-flow-next" aria-label="Tiếp tục" title="Tiếp tục" disabled><b>Tiếp tục</b> <span aria-hidden="true">›</span></button>
+    </div>
+  </div>
   <div id="moduleViews" class="focus-module-views">
     <iframe class="frame" data-workspace="filing_patent" data-module="filing" title="Filing · Sáng chế" hidden></iframe>
     <iframe class="frame" data-workspace="filing_utility_solution" data-module="filing" title="Filing · Giải pháp hữu ích" hidden></iframe>
@@ -54,8 +65,29 @@
   const frames=[...document.querySelectorAll('iframe.frame')];
   const pendingFiles=new Map(),readyFrames=new Set();
   function deliverFile(key){const frame=frames.find(item=>item.dataset.workspace===key);if(!frame||!readyFrames.has(key)||!pendingFiles.has(key))return;const file=pendingFiles.get(key);pendingFiles.delete(key);frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin)}
-  let selected='filing_patent';const fileNames={};const phases={};const lastUsed={filing:'filing_patent',publication:'publication_patent',invitation:'invitation_industrial_design',granting:'granting_patent'};
-  function updateWorkflow(){const phase=phases[selected]??0;document.querySelectorAll('.glass-workflow li').forEach((item,index)=>{item.classList.toggle('active',index===phase);item.classList.toggle('complete',index<phase);if(index===phase)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current')})}
+  let selected='filing_patent';const fileNames={};const phases={};const completed={};const lastUsed={filing:'filing_patent',publication:'publication_patent',invitation:'invitation_industrial_design',granting:'granting_patent'};
+  const flowBack=document.querySelector('.glass-flow-back'),flowNext=document.querySelector('.glass-flow-next');
+  function updateWorkflow(){
+    const phase=phases[selected]??0,hasFile=!!fileNames[selected];
+    document.querySelectorAll('.glass-workflow li').forEach((item,index)=>{
+      const button=item.querySelector('button'),active=index===phase;
+      item.classList.toggle('active',active);
+      item.classList.toggle('complete',!active&&!!completed[selected]?.has(index));
+      button.disabled=index>0&&!hasFile;
+      button.title=button.disabled?'Chọn PDF trước':button.getAttribute('aria-label');
+      if(active)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');
+    });
+    flowBack.disabled=phase===0;
+    flowNext.disabled=!hasFile||phase===3;
+  }
+  function requestPhase(phase,focusSource=false){
+    const frame=frames.find(frame=>frame.dataset.workspace===selected);
+    if(!frame?.hasAttribute('src'))return;
+    if(phase===0&&!focusSource){byId('workflowPdfInput').click();return}
+    if(!fileNames[selected])return;
+    if(focusSource){phases[selected]=0;updateWorkflow()}
+    frame.contentWindow.postMessage({type:'softip-glass-command',phase,focusSource},new URL(frame.src).origin);
+  }
   function selectWorkspace(key){
     const item=workspaces[key];if(!item)return;selected=key;lastUsed[item.stage]=key;
     byId('moduleTitle').textContent=modules[item.stage].title;byId('activeKind').textContent=kinds[item.kind];byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';
@@ -86,12 +118,28 @@
       if(key!==selected||workspaces[key].stage!=='granting'||event.data.kind!=='industrial_design'||!(event.data.file instanceof File))return;
       const target='granting_industrial_design';pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
     }
-    if(event.data?.type==='softip-glass-kind'){const kind=String(event.data.kind);if(Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind);return}
-    if(event.data?.type==='softip-glass-phase'){const phase=Number(event.data.phase);if(Number.isInteger(phase)&&phase>=1&&phase<=3&&fileNames[key]){phases[key]=phase;if(key===selected)updateWorkflow()}return}
+    if(event.data?.type==='softip-glass-kind'){const kind=String(event.data.kind);if(key===selected&&Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind);return}
+    if(event.data?.type==='softip-glass-phase'){
+      const phase=Number(event.data.phase),previous=phases[key]??0;
+      if(Number.isInteger(phase)&&phase>=1&&phase<=3&&fileNames[key]){
+        if(phase>previous)completed[key]?.add(previous);
+        phases[key]=phase;if(key===selected)updateWorkflow();
+      }
+      return;
+    }
     if(event.data?.type!=='softip-focus-file')return;
-    phases[key]=event.data.name?1:0;fileNames[key]=String(event.data.name||'');if(key===selected){byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';updateWorkflow()}
+    fileNames[key]=String(event.data.name||'');phases[key]=fileNames[key]?1:0;
+    completed[key]=new Set(fileNames[key]?[0]:[]);
+    if(key===selected){
+      byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';
+      byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';
+      if(fileNames[key])requestPhase(1);
+      updateWorkflow();
+    }
   });
-  document.querySelectorAll('.glass-workflow button').forEach(button=>button.addEventListener('click',()=>{const phase=Number(button.dataset.step);const frame=frames.find(frame=>frame.dataset.workspace===selected);if(!frame||!frame.hasAttribute('src'))return;if(phase===0){byId('workflowPdfInput').click();return}phases[selected]=phase;updateWorkflow();frame.contentWindow.postMessage({type:'softip-glass-command',phase},new URL(frame.src).origin)}));
+  document.querySelectorAll('.glass-workflow button').forEach(button=>button.addEventListener('click',()=>requestPhase(Number(button.dataset.step))));
+  flowBack.onclick=()=>{const previous=(phases[selected]??0)-1;if(previous>=0)requestPhase(previous,previous===0)};
+  flowNext.onclick=()=>{const next=(phases[selected]??0)+1;if(next<=3)requestPhase(next)};
   byId('workflowPdfInput').onchange=()=>{const file=byId('workflowPdfInput').files[0];const frame=frames.find(frame=>frame.dataset.workspace===selected);if(file&&frame?.hasAttribute('src'))frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin);byId('workflowPdfInput').value=''};
   byId('settings').onclick=()=>{const open=byId('settingsPanel').hidden;byId('settingsPanel').hidden=!open;byId('settings').setAttribute('aria-expanded',String(open))};
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){byId('settingsPanel').hidden=true;byId('settings').setAttribute('aria-expanded','false')}});

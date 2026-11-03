@@ -37,17 +37,50 @@
   const prev=$(design?'prevPage':'focusPrev'),number=$(design?'previewPage':'focusPage'),count=$(design?'focusDesignCount':'focusPageCount'),next=$(design?'nextPage':'focusNext');
   const zoomSelect=$(design?'focusDesignZoom':'focusZoom'),out=tools.querySelector('[aria-label="Thu nhỏ PDF"]'),plus=tools.querySelector('[aria-label="Phóng to PDF"]');
   const fit=document.createElement('button');fit.type='button';fit.className='glass-fit-page';fit.setAttribute('aria-label','Vừa trang PDF');fit.title='Vừa trang PDF';fit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6"/></svg>';
-  fit.onclick=()=>{zoomSelect.value='fit';zoomSelect.dispatchEvent(new Event('change',{bubbles:true}))};
-  page.append(prev,number,count,next);zoom.append(out,fit,plus,zoomSelect);zoomSelect.hidden=true;tools.replaceChildren(page,zoom);
-  const refresh=()=>{const total=Number((count.textContent.match(/\d+/)||[])[0])||0;const busy=filing?$('parseBusy')?.classList.contains('show'):design?/^Đang đọc/.test($('status').textContent):input.disabled;if(selectedFile&&!busy&&total){const parsed=!$('generate')?.disabled;badge.textContent=parsed?'Đã đọc PDF':'Chỉ xem PDF · chưa đọc dữ liệu';badge.classList.toggle('loaded',parsed)}fit.disabled=zoomSelect.disabled};
+  const fitWidth=document.createElement('button');fitWidth.type='button';fitWidth.className='glass-fit-width';
+  fitWidth.setAttribute('aria-label','Vừa chiều rộng PDF');fitWidth.title='Vừa chiều rộng PDF';fitWidth.textContent='↔';
+  let fitMode='page';
+  const syncFit=()=>{
+    const fitted=zoomSelect.value==='fit';
+    fit.setAttribute('aria-pressed',String(fitted&&fitMode==='page'));
+    fitWidth.setAttribute('aria-pressed',String(fitted&&fitMode==='width'));
+  };
+  const selectFit=mode=>{
+    fitMode=mode;
+    if(zoomSelect.value==='fit'){fitPreview();return}
+    zoomSelect.value='fit';
+    zoomSelect.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  fit.onclick=()=>selectFit('page');fitWidth.onclick=()=>selectFit('width');
+  page.append(prev,number,count,next);zoom.append(out,fit,fitWidth,plus,zoomSelect);zoomSelect.hidden=true;tools.replaceChildren(page,zoom);
+  const refresh=()=>{const total=Number((count.textContent.match(/\d+/)||[])[0])||0;const busy=filing?$('parseBusy')?.classList.contains('show'):design?/^Đang đọc/.test($('status').textContent):input.disabled;if(selectedFile&&!busy&&total){const parsed=!$('generate')?.disabled;badge.textContent=parsed?'Đã đọc PDF':'Chỉ xem PDF · chưa đọc dữ liệu';badge.classList.toggle('loaded',parsed)}fit.disabled=fitWidth.disabled=zoomSelect.disabled;syncFit()};
   new MutationObserver(refresh).observe(count,{childList:true,characterData:true,subtree:true});
   if($('generate'))new MutationObserver(refresh).observe($('generate'),{attributes:true,attributeFilter:['disabled']});
   const busyNode=filing?$('parseBusy'):design?$('status'):input;
   new MutationObserver(refresh).observe(busyNode,{attributes:true,childList:true,characterData:true,subtree:true});
   const canvas=viewer.querySelector('.focus-pdf-canvas');
-  const fitPreview=()=>{if(zoomSelect.value!=='fit')return;const image=canvas.querySelector('.focus-pdf-page');if(!image||!image.naturalWidth)return;const ratio=image.naturalHeight/image.naturalWidth;image.style.width=Math.max(100,Math.min(canvas.clientWidth-22,(canvas.clientHeight-22)/ratio))+'px';image.style.maxWidth='none'};
-  new MutationObserver(()=>{const image=canvas.querySelector('.focus-pdf-page');if(image){image.addEventListener('load',fitPreview,{once:true});fitPreview()}}).observe(canvas,{childList:true});
-  zoomSelect.addEventListener('change',()=>requestAnimationFrame(fitPreview));window.addEventListener('resize',fitPreview);
+  function fitPreview(){
+    syncFit();
+    if(zoomSelect.value!=='fit'||!canvas.clientWidth)return;
+    const image=canvas.querySelector('.focus-pdf-page');
+    if(!image?.naturalWidth||image.hidden)return;
+    const style=getComputedStyle(canvas);
+    const width=canvas.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    const height=canvas.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+    const pageWidth=height*image.naturalWidth/image.naturalHeight;
+    image.style.width=Math.max(1,Math.floor(fitMode==='width'?width:Math.min(width,pageWidth)))+'px';
+    image.style.maxWidth='none';
+  }
+  let fitFrame=0;
+  function scheduleFit(){
+    if(fitFrame)return;
+    fitFrame=requestAnimationFrame(()=>{fitFrame=0;fitPreview()});
+  }
+  new MutationObserver(scheduleFit).observe(canvas,{childList:true});
+  new ResizeObserver(scheduleFit).observe(canvas);
+  canvas.addEventListener('load',scheduleFit,true);
+  for(const button of [out,plus])button.addEventListener('click',scheduleFit);
+  zoomSelect.addEventListener('change',scheduleFit);
   if(filing){
     const grid=editor.querySelector('.focus-form-panel .grid'),anchor=grid?.querySelector('.section-title');
     const group=id=>$(id)?.closest('[class*="span-"]');
@@ -76,7 +109,27 @@
   const status=editor.querySelector('#status'),busy=editor.querySelector('#generateBusy');
   if(status){const runtime=document.createElement('div');runtime.className='glass-runtime-status';runtime.append(status);editor.querySelector('.focus-messages').append(runtime);const show=()=>{runtime.hidden=!status.classList.contains('error')&&!/Đang|[Ll]ỗi|[Đđ]ã (xuất|tạo)/.test(status.textContent)};new MutationObserver(show).observe(status,{attributes:true,childList:true,characterData:true,subtree:true});show()}
   if(busy)editor.querySelector('.focus-messages').append(busy);
-  window.addEventListener('message',event=>{if(event.source!==window.parent)return;if(event.data?.type==='softip-glass-pdf'&&event.data.file instanceof File){const transfer=new DataTransfer();transfer.items.add(event.data.file);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return}if(event.data?.type!=='softip-glass-command')return;const phase=Number(event.data.phase);if(phase===0){pick.click();pick.focus()}else if(phase>=1&&phase<=3)tabButtons[phase-1]?.click()});
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent)return;
+    if(event.data?.type==='softip-glass-pdf'&&event.data.file instanceof File){
+      const transfer=new DataTransfer();transfer.items.add(event.data.file);input.files=transfer.files;
+      input.dispatchEvent(new Event('change',{bubbles:true}));return;
+    }
+    if(event.data?.type!=='softip-glass-command')return;
+    const phase=Number(event.data.phase);
+    if(phase===0){
+      if(event.data.focusSource){
+        if(viewer.hidden)editor.querySelector('.glass-pdf-toggle')?.click();
+        card.tabIndex=-1;card.focus();
+      }else{pick.click();pick.focus()}
+      return;
+    }
+    const button=tabButtons[phase-1];
+    if(!button||button.disabled)return;
+    const alreadyActive=button.classList.contains('active');
+    button.click();
+    if(alreadyActive)notify();
+  });
   fileUpdate();refresh();notify();
   send('softip-glass-ready',{});
 })();

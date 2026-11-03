@@ -10,28 +10,53 @@
     const flags=$('filing_fee_selected')?.closest('.flags');
     if(flags){flags.classList.add('glass-internal-flags');const caption=flags.previousElementSibling;if(caption?.classList.contains('section-title'))caption.classList.add('glass-internal-flags')}
   }
-  const canvas=viewer.querySelector('.focus-pdf-canvas'),zoom=$(design?'focusDesignZoom':'focusZoom');
   const generate=$('generate');
   const rename=()=>{if(generate&&!/^Đang/.test(generate.textContent)&&generate.textContent!=='Xuất report'){generate.textContent='Xuất report';generate.title='Xuất report và bản dịch tiếng Anh'}};
   rename();if(generate)new MutationObserver(rename).observe(generate,{childList:true,subtree:true,characterData:true});
 
   // A real separator supports pointer, touch, and keyboard resizing.
   const separator=document.createElement('div');separator.className='glass-pane-resizer';separator.tabIndex=0;separator.role='separator';
-  separator.setAttribute('aria-label','Kéo để đổi độ rộng cột Nguồn PDF');separator.setAttribute('aria-orientation','vertical');separator.title='Kéo sang phải để mở rộng PDF · Nhấp đúp để đặt lại';
+  separator.setAttribute('aria-label','Độ rộng vùng Nguồn PDF');separator.setAttribute('aria-orientation','vertical');separator.title='Kéo hoặc dùng phím mũi tên · Nhấp đúp hoặc Home để đặt lại';
   viewer.after(separator);work.classList.add('glass-resizable');
-  let ratio=null,widthFit=false,drag=null;
-  const fitWidth=()=>{if(!widthFit||zoom?.value!=='fit')return;const image=canvas?.querySelector('.focus-pdf-page');if(image){image.style.width=Math.max(100,canvas.clientWidth-22)+'px';image.style.maxWidth='none'}};
-  const setWidth=(pixels)=>{const total=work.clientWidth,max=Math.max(220,total-374);pixels=Math.max(220,Math.min(max,pixels));ratio=pixels/total;work.style.setProperty('--glass-pdf-width',pixels+'px');separator.setAttribute('aria-valuemin','220');separator.setAttribute('aria-valuemax',String(Math.round(max)));separator.setAttribute('aria-valuenow',String(Math.round(pixels)));requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));fitWidth()})};
-  separator.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();drag={x:event.clientX,width:viewer.getBoundingClientRect().width};separator.setPointerCapture(event.pointerId);separator.classList.add('dragging');document.body.classList.add('glass-pane-dragging')});
-  separator.addEventListener('pointermove',event=>{if(!drag)return;widthFit=true;setWidth(drag.width+event.clientX-drag.x)});
+  const header=document.createElement('div');header.className='glass-editor-top';
+  const heading=editor.querySelector('.glass-editor-heading');
+  heading.before(header);
+  const togglePdf=document.createElement('button');togglePdf.type='button';togglePdf.className='glass-pdf-toggle';
+  togglePdf.textContent='Thu gọn PDF';togglePdf.setAttribute('aria-expanded','true');
+  header.append(heading,togglePdf);
+  let ratio=null,drag=null;
+  const limits=()=>({min:220,max:Math.max(220,Math.min(work.clientWidth*.65,work.clientWidth-370))});
+  function renderWidth(){
+    if(!separator.getClientRects().length||!work.clientWidth)return;
+    const {min,max}=limits();
+    const pixels=Math.round(Math.max(min,Math.min(max,work.clientWidth*(ratio??.32))));
+    work.style.setProperty('--glass-pdf-width',pixels+'px');
+    separator.setAttribute('aria-valuemin',String(min));
+    separator.setAttribute('aria-valuemax',String(Math.round(max)));
+    separator.setAttribute('aria-valuenow',String(pixels));
+    separator.setAttribute('aria-valuetext',Math.round(100*pixels/work.clientWidth)+'% vùng làm việc');
+  }
+  function setWidth(pixels){
+    const {min,max}=limits();
+    ratio=Math.max(min,Math.min(max,pixels))/work.clientWidth;
+    renderWidth();
+  }
+  togglePdf.onclick=()=>{
+    const collapsed=work.classList.toggle('glass-pdf-collapsed');
+    viewer.hidden=collapsed;separator.hidden=collapsed;
+    togglePdf.textContent=collapsed?'Hiện PDF':'Thu gọn PDF';
+    togglePdf.setAttribute('aria-expanded',String(!collapsed));
+    if(!collapsed)renderWidth();
+  };
+  separator.addEventListener('pointerdown',event=>{if(event.button!==0||!event.isPrimary)return;event.preventDefault();separator.focus();drag={id:event.pointerId,x:event.clientX,width:viewer.getBoundingClientRect().width};separator.setPointerCapture(event.pointerId);separator.classList.add('dragging');document.body.classList.add('glass-pane-dragging')});
+  separator.addEventListener('pointermove',event=>{if(drag?.id===event.pointerId)setWidth(drag.width+event.clientX-drag.x)});
   const stop=()=>{drag=null;separator.classList.remove('dragging');document.body.classList.remove('glass-pane-dragging')};
   separator.addEventListener('pointerup',stop);separator.addEventListener('pointercancel',stop);separator.addEventListener('lostpointercapture',stop);
-  const reset=()=>{ratio=null;widthFit=false;work.style.removeProperty('--glass-pdf-width');window.dispatchEvent(new Event('resize'))};
+  const reset=()=>{ratio=null;renderWidth()};
   separator.ondblclick=reset;
-  separator.onkeydown=event=>{if(event.key==='Home'){event.preventDefault();reset()}else if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();widthFit=true;setWidth(viewer.getBoundingClientRect().width+(event.key==='ArrowRight'?24:-24))}};
-  viewer.querySelector('.glass-fit-page')?.addEventListener('click',()=>{widthFit=false;window.dispatchEvent(new Event('resize'))});
-  if(canvas){new MutationObserver(fitWidth).observe(canvas,{childList:true});canvas.addEventListener('load',fitWidth,true)}
-  let resizing=false;new ResizeObserver(()=>{if(resizing)return;resizing=true;if(ratio!==null)setWidth(work.clientWidth*ratio);requestAnimationFrame(()=>{fitWidth();resizing=false})}).observe(work);
+  separator.onkeydown=event=>{if(event.key==='Home'){event.preventDefault();reset()}else if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();setWidth(viewer.getBoundingClientRect().width+(event.key==='ArrowRight'?24:-24))}};
+  new ResizeObserver(renderWidth).observe(work);
+  renderWidth();
 
   // Fold only PDF data controls. Report recipients, review checks and output settings stay editable.
   const dataPanel=design?$('data'):filing?editor.querySelector('.focus-form-panel'):$('publication')||$('patent');

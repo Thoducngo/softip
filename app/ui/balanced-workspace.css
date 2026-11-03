@@ -275,3 +275,90 @@ html .glass-desk :is(.glass-file-select,.focus-actionbar button):not(:disabled):
   html .glass-desk .glass-workflow button>b { font-size:11px; }
   html .glass-desk .focus-navigation button[data-stage] { padding-inline:4px; }
 }
+
+/* UI-02: workspace controls use the existing Glass Desk colors. */
+.glass-desk .glass-flowbar {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center; gap:8px; flex:none;
+}
+html .glass-desk .glass-flowbar .glass-workflow { padding-inline:0; min-width:0; }
+.glass-desk .focus-direct-kinds>div,.glass-desk .glass-flow-actions { display:flex; gap:4px; }
+.glass-desk :is(.focus-direct-kinds,.glass-flow-actions,.glass-editor-top) button {
+  min-height:28px; padding:3px 8px; border:1px solid var(--demo-border);
+  border-radius:8px; background:var(--demo-card); color:var(--demo-ink);
+  font-size:11px; white-space:nowrap; cursor:pointer;
+}
+.glass-desk .focus-direct-kinds button.active {
+  background:var(--demo-primary); color:var(--demo-primary-text); border-color:var(--demo-primary-edge);
+}
+html .glass-desk :is(.focus-navigation button[data-stage]:not(.active),.focus-direct-kinds button:not(.active),.glass-flow-actions button,.glass-editor-top button,.glass-workflow button):not(:disabled):hover {
+  background:var(--demo-step)!important; border-radius:8px;
+}
+.glass-desk .glass-workflow button:disabled,.glass-desk .glass-flow-actions button:disabled { cursor:default; }
+.glass-desk .glass-flow-actions button>span { font-size:14px; line-height:1; }
+.glass-desk .glass-flow-actions button>b { font-weight:550; }
+.glass-desk .glass-workflow li.complete:not(.active) button>span {
+  background:var(--demo-badge)!important; color:var(--demo-badge-text)!important;
+}
+.glass-desk .glass-editor-top {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; padding-inline-end:16px; flex:none; border-bottom:1px solid var(--demo-line);
+}
+.glass-desk .focus-editor .glass-editor-top .glass-editor-heading { min-width:0; overflow-wrap:anywhere; border-bottom:0; }
+html[data-softip-theme] body.glass-desk .glass-editor-top button.glass-pdf-toggle {
+  flex:none; background:var(--demo-card)!important; color:var(--demo-ink)!important;
+  border-color:var(--demo-border)!important;
+}
+html[data-softip-theme] body.glass-desk .glass-editor-top button.glass-pdf-toggle:hover { background:var(--demo-step)!important; }
+body.softip-module.glass-desk .focus-workbench.glass-pdf-collapsed { grid-template-columns:minmax(0,1fr); }
+.glass-desk .glass-pdf-collapsed :is(.focus-viewer,.glass-pane-resizer) { display:none!important; }
+.glass-desk .glass-pane-resizer:focus-visible { outline-color:var(--ref-focus); }
+.glass-desk .glass-pane-resizer:is(:hover,:focus-visible,.dragging)::after {
+  background:var(--ref-focus); opacity:1;
+}
+html .glass-desk .glass-zoom-controls button[aria-pressed="true"]:not(:disabled) {
+  background:var(--demo-step)!important; outline:1px solid var(--demo-accent); outline-offset:-1px;
+}
+.glass-desk .focus-form-scroll { min-height:0; overscroll-behavior-y:contain; scrollbar-gutter:stable; }
+.glass-desk .focus-editor { container-type:inline-size; }
+html body.softip-module.glass-desk .focus-form-panel .grid { column-gap:14px; }
+.glass-desk .focus-actionbar { flex:none; }
+
+@container (max-width:500px) {
+  html body.softip-module.glass-desk .focus-form-panel .grid>.field,
+  html body.softip-module.glass-desk .focus-form-panel .grid>[class*="span-"] { grid-column:1/-1; }
+}
+
+@media(max-width:1050px) {
+  .glass-desk .glass-flowbar { grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
+  .glass-desk .focus-direct-kinds { grid-column:1/-1; }
+}
+@media(max-width:760px) {
+  .glass-desk .glass-flow-actions button>b { display:none; }
+  .glass-desk .glass-flowbar { column-gap:4px; }
+  .glass-desk .glass-workflow li>button { gap:3px; padding-inline:2px; }
+  .glass-desk .glass-editor-top { padding-inline-end:10px; }
+  html .glass-desk .focus-workbench :is(.focus-viewer,.focus-editor) { height:auto; min-height:0; overflow:hidden; }
+  html .glass-desk .focus-workbench .focus-pdf-body { min-height:0; }
+  html .glass-desk .focus-editor .focus-form-scroll { flex:1 1 0; height:auto; overflow:auto; }
+  html .glass-desk .focus-editor .focus-actionbar { position:static; height:auto; }
+}
+@media(min-width:611px) and (max-width:760px) {
+  html body.softip-module.glass-desk .focus-workbench.glass-resizable { display:grid; gap:0; overflow:hidden; }
+  html .glass-desk .glass-pane-resizer:not([hidden]) { display:block; }
+  html .glass-desk .focus-workbench .focus-source.glass-file-card { margin-inline:6px!important; }
+  html .glass-desk .focus-viewer .focus-pdf-tools { padding-inline:3px; }
+}
+@media(max-width:610px) {
+  html body.softip-module.glass-desk .focus-workbench.glass-resizable {
+    display:grid; grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(125px,42%) minmax(0,1fr);
+    gap:6px; overflow:hidden;
+  }
+  html body.softip-module.glass-desk .focus-workbench.glass-pdf-collapsed { grid-template-rows:minmax(0,1fr); }
+}
+@media(max-width:540px) {
+  html .glass-desk .glass-workflow button>b { display:none; }
+  .glass-desk .focus-direct-kinds>div { flex-wrap:wrap; }
+  .glass-desk .focus-editor .focus-actionbar .actions { flex-wrap:wrap; }
+}
