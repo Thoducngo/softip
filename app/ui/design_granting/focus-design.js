@@ -51,10 +51,11 @@
   }
   let lastToken='';
   const update=()=>{
-    const total=Number(data.source_pages)||0;count.textContent='/ '+total;
+    const total=uploadId?(Number(data.source_pages)||0):0;count.textContent='/ '+total;
     byId('prevPage').disabled=!total||pageNo<=1;byId('nextPage').disabled=!total||pageNo>=total;number.disabled=!total;
     for(const element of [zoom,zoomOut,zoomIn])element.disabled=!total;
-    if(uploadId&&lastToken!==uploadId){
+    if(!total){lastToken='';thumbnails.replaceChildren()}
+    if(total&&lastToken!==uploadId){
       lastToken=uploadId;thumbnails.replaceChildren();
       for(let page=1;page<=total;page++){
         const button=document.createElement('button');button.type='button';button.setAttribute('aria-label','Trang PDF '+page);button.dataset.page=String(page);

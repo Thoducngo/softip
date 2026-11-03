@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pdfplumber
 import pypdfium2 as pdfium
+from pdfminer.pdfdocument import PDFPasswordIncorrect
 
 
 class PdfReadError(RuntimeError):
@@ -180,6 +181,8 @@ def read_pdf_pages(source: Path, kind: str, *, include_tables: bool = False, max
     except PdfReadError:
         raise
     except Exception as exc:
+        if isinstance(exc, PDFPasswordIncorrect) or isinstance(exc.__context__, PDFPasswordIncorrect):
+            raise PdfReadError("PDF được bảo vệ bằng mật khẩu.") from exc
         raise PdfReadError("Không mở được PDF. Kiểm tra file có bị hỏng hoặc đặt mật khẩu không.") from exc
     candidates = [i for i, page in enumerate(pages) if ocr_enabled and _needs_ocr(page, kind, i)]
     if candidates:

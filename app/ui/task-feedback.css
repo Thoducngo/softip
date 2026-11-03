@@ -1,0 +1,45 @@
+.softip-task-feedback { margin:0 16px; }
+.softip-task-feedback:has(.task-notice[hidden]) { height:0; }
+.task-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.task-notice {
+  display:grid; grid-template-columns:14px minmax(0,1fr) auto; align-items:center; gap:8px;
+  margin-block:6px 3px; padding:6px 8px; border:1px solid var(--demo-border);
+  border-radius:8px; background:var(--demo-card); color:var(--demo-ink);
+  line-height:1.35; font-size:12px; overflow-wrap:anywhere;
+}
+.task-notice[hidden],.task-notice [hidden] { display:none!important; }
+.task-notice[data-severity="success"] { background:var(--demo-badge); color:var(--demo-badge-text); }
+.task-notice[data-severity="warning"] { background:#fff8e8; color:#76591d; border-color:#e1c894; }
+.task-notice[data-severity="error"] { background:#fff0ee; color:#a52c22; border-color:#e1b9b5; }
+html[data-softip-theme="dark"] .task-notice[data-severity="warning"] {
+  background:#3a311e; color:#f1d394; border-color:#8c7645;
+}
+html[data-softip-theme="dark"] .task-notice[data-severity="error"] {
+  background:#412522; color:#ffb4ab; border-color:#8c5550;
+}
+.task-code { display:block; font-size:10px; }
+.task-indicator { width:7px; height:7px; margin:auto; border-radius:50%; background:currentColor; }
+.softip-task-feedback:is([data-task-state="validating"],[data-task-state="running"]) .task-indicator {
+  width:12px; height:12px; border:2px solid currentColor; border-right-color:transparent;
+  background:transparent; animation:softip-task-spin .85s linear infinite;
+}
+@keyframes softip-task-spin { to { transform:rotate(1turn); } }
+@media(prefers-reduced-motion:reduce) {
+  .softip-task-feedback .task-indicator { animation:none!important; }
+}
+html body.glass-desk .task-notice .task-dismiss {
+  width:25px; height:25px; padding:0; border:1px solid transparent; border-radius:6px;
+  color:inherit!important; background:transparent!important; font-size:18px; line-height:1;
+}
+html body.glass-desk .task-notice .task-dismiss:hover { border-color:currentColor; }
+.task-output { padding-top:7px; color:var(--demo-muted); overflow-wrap:anywhere; }
+.task-output p { margin:0 0 5px; }
+.softip-task-ready #toast { display:none!important; }
+.softip-task-ready [data-task-duplicate] { display:none!important; }
+.softip-task-ready .focus-editor:has(.task-notice:not([hidden])) .focus-messages :is(#parseBusy,#generateBusy,.glass-runtime-status) {
+  display:none!important;
+}
+.softip-task-ready .focus-editor:has(.task-notice[data-severity="success"]:not([hidden])) .focus-messages .alerts.good {
+  display:none!important;
+}
+html .softip-task-ready #generate[aria-disabled="true"] { opacity:.45!important; cursor:not-allowed; }

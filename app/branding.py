@@ -31,6 +31,9 @@ def decorate_page(html: str, *, dashboard: bool = False) -> str:
     script += "\n" + (UI_DIR / "glass-desk.js").read_text(encoding="utf-8")
     script += "\n" + (UI_DIR / "glass-enhancements.js").read_text(encoding="utf-8")
     script += "\n" + (UI_DIR / "theme.js").read_text(encoding="utf-8")
+    if not dashboard:
+        css += (UI_DIR / "task-feedback.css").read_text(encoding="utf-8")
+        script += "\n" + (UI_DIR / "task-feedback.js").read_text(encoding="utf-8")
     if dashboard:
         html = html.replace("<html ", '<html data-softip-theme="__SOFTIP_THEME__" ', 1)
     bootstrap = (UI_DIR / "theme-bootstrap.js").read_text(encoding="utf-8")

@@ -8,7 +8,14 @@
   document.body.classList.toggle('glass-filing',filing);
   const kind=new URLSearchParams(location.search).get('softip_kind')||(design?'industrial_design':'patent');
   const embedded=window.parent!==window;
-  const send=(type,data)=>{if(embedded)window.parent.postMessage({type,...data},'*')};
+  let parentOrigin=null;
+  if(embedded){
+    try{
+      const referrer=new URL(document.referrer);
+      if(referrer.protocol==='http:'&&['127.0.0.1','localhost'].includes(referrer.hostname))parentOrigin=referrer.origin;
+    }catch(_){}
+  }
+  const send=(type,data)=>{if(parentOrigin)window.parent.postMessage({type,...data},parentOrigin)};
   const names={invitation:'Invitation · Mời nộp phí cấp bằng',filing:'Hồ sơ nộp đơn',publication:'Hồ sơ công bố',granting:'Hồ sơ cấp bằng',design_granting:'Hồ sơ cấp bằng kiểu dáng',design_filing:'Hồ sơ nộp đơn kiểu dáng'};
   const heading=document.createElement('h2');heading.className='glass-editor-heading';heading.textContent=names[module];editor.prepend(heading);
   viewer.querySelector('.focus-viewer-heading strong').textContent='Nguồn PDF';
@@ -110,13 +117,16 @@
   if(status){const runtime=document.createElement('div');runtime.className='glass-runtime-status';runtime.append(status);editor.querySelector('.focus-messages').append(runtime);const show=()=>{runtime.hidden=!status.classList.contains('error')&&!/Đang|[Ll]ỗi|[Đđ]ã (xuất|tạo)/.test(status.textContent)};new MutationObserver(show).observe(status,{attributes:true,childList:true,characterData:true,subtree:true});show()}
   if(busy)editor.querySelector('.focus-messages').append(busy);
   window.addEventListener('message',event=>{
-    if(event.source!==window.parent)return;
+    if(!parentOrigin||event.source!==window.parent||event.origin!==parentOrigin)return;
     if(event.data?.type==='softip-glass-pdf'&&event.data.file instanceof File){
+      if(window.softipCanReplaceSource?.()===false)return;
       const transfer=new DataTransfer();transfer.items.add(event.data.file);input.files=transfer.files;
       input.dispatchEvent(new Event('change',{bubbles:true}));return;
     }
     if(event.data?.type!=='softip-glass-command')return;
-    const phase=Number(event.data.phase);
+    const phase=event.data.phase;
+    if(!Number.isInteger(phase)||phase<0||phase>3||
+       (event.data.focusSource!==undefined&&typeof event.data.focusSource!=='boolean'))return;
     if(phase===0){
       if(event.data.focusSource){
         if(viewer.hidden)editor.querySelector('.glass-pdf-toggle')?.click();

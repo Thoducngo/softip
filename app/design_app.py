@@ -42,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
             u=urlparse(self.path);q=parse_qs(u.query);key=q.get('id',[''])[0]
             if u.path=='/':return self.send((UI_DIR/'index.html').read_bytes(),kind='text/html; charset=utf-8')
             if u.path=='/focus.css':return self.send((RESOURCE/'ui/focus.css').read_bytes(),kind='text/css; charset=utf-8')
-            if u.path in ('/glass-desk.css','/glass-reference.css','/glass-desk.js','/glass-enhancements.css','/glass-enhancements.js','/theme.css','/balanced-workspace.css','/theme-bootstrap.js','/theme.js'):
+            if u.path in ('/glass-desk.css','/glass-reference.css','/glass-desk.js','/glass-enhancements.css','/glass-enhancements.js','/theme.css','/balanced-workspace.css','/theme-bootstrap.js','/theme.js','/task-feedback.css','/task-feedback.js'):
                 return self.send((RESOURCE/('ui'+u.path)).read_bytes(),kind='text/javascript; charset=utf-8' if u.path.endswith('.js') else 'text/css; charset=utf-8')
             if u.path in ('/app.js','/style.css','/focus-design.css','/focus-design.js','/recipients.js'):
                 return self.send((UI_DIR/u.path[1:]).read_bytes(),kind='text/javascript; charset=utf-8' if u.path.endswith('js') else 'text/css; charset=utf-8')
@@ -141,10 +141,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'ok':True})
             return self.send({'error':'Không tìm thấy.'},404)
         except (DesignError,ValueError,OSError,KeyError) as exc:self.send({'error':str(exc)},400)
-        except Exception as exc:
-            import traceback
-            (TEMP/'error.log').write_text(traceback.format_exc(),encoding='utf8')
-            self.send({'error':'Chưa xử lý được tệp: '+str(exc)},500)
+        except Exception:
+            self.send({'error':'Chưa xử lý được hồ sơ. Anh kiểm tra dữ liệu và thư mục kết quả.'},500)
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=0);parser.add_argument('--no-browser',action='store_true');args=parser.parse_args()

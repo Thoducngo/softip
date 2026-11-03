@@ -101,16 +101,16 @@
   document.querySelectorAll('.focus-stage').forEach(button=>button.addEventListener('click',()=>selectWorkspace(lastUsed[button.dataset.stage])));
   window.addEventListener('message',event=>{
     const frame=frames.find(frame=>frame.hasAttribute('src')&&event.source===frame.contentWindow&&event.origin===new URL(frame.src).origin);
-    if(!frame)return;const key=frame.dataset.workspace;
+    if(!frame||!event.data||typeof event.data!=='object'||Array.isArray(event.data))return;const key=frame.dataset.workspace;
     if(event.data?.type==='softip-glass-ready'){readyFrames.add(key);deliverFile(key);return}
     if(event.data?.type==='softip-invitation-route'){
-      const kind=String(event.data.kind);
-      if(key!==selected||workspaces[key].stage!=='invitation'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
+      const kind=event.data.kind;
+      if(key!==selected||workspaces[key].stage!=='invitation'||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
       const target='invitation_'+kind;pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
     }
     if(event.data?.type==='softip-filing-route'){
-      const kind=String(event.data.kind);
-      if(key!==selected||workspaces[key].stage!=='filing'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
+      const kind=event.data.kind;
+      if(key!==selected||workspaces[key].stage!=='filing'||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
       const target='filing_'+kind;if(target===key)return;
       pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
     }
@@ -118,17 +118,17 @@
       if(key!==selected||workspaces[key].stage!=='granting'||event.data.kind!=='industrial_design'||!(event.data.file instanceof File))return;
       const target='granting_industrial_design';pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
     }
-    if(event.data?.type==='softip-glass-kind'){const kind=String(event.data.kind);if(key===selected&&Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind);return}
+    if(event.data?.type==='softip-glass-kind'){const kind=event.data.kind;if(key===selected&&typeof kind==='string'&&Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind);return}
     if(event.data?.type==='softip-glass-phase'){
-      const phase=Number(event.data.phase),previous=phases[key]??0;
+      const phase=event.data.phase,previous=phases[key]??0;
       if(Number.isInteger(phase)&&phase>=1&&phase<=3&&fileNames[key]){
         if(phase>previous)completed[key]?.add(previous);
         phases[key]=phase;if(key===selected)updateWorkflow();
       }
       return;
     }
-    if(event.data?.type!=='softip-focus-file')return;
-    fileNames[key]=String(event.data.name||'');phases[key]=fileNames[key]?1:0;
+    if(event.data?.type!=='softip-focus-file'||typeof event.data.name!=='string'||event.data.name.length>1024)return;
+    fileNames[key]=event.data.name;phases[key]=fileNames[key]?1:0;
     completed[key]=new Set(fileNames[key]?[0]:[]);
     if(key===selected){
       byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';

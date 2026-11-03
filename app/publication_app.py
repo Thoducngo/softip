@@ -11,7 +11,6 @@ import shutil
 import sys
 import tempfile
 import threading
-import traceback
 import urllib.parse
 import urllib.request
 import uuid
@@ -482,9 +481,9 @@ class SafeThreadingHTTPServer(ThreadingHTTPServer):
         try:
             path = error_log_path()
             path.parent.mkdir(parents=True, exist_ok=True)
+            error_type = sys.exc_info()[0]
             with path.open("a", encoding="utf-8") as stream:
-                stream.write(f"\nRequest error from {client_address!r}\n")
-                traceback.print_exc(file=stream)
+                stream.write(f"{uuid.uuid4().hex[:8]} HTTP handler: {error_type.__name__ if error_type else 'UnknownError'}\n")
         except Exception:
             # The app must never lose its local HTTP response merely because
             # a hidden/windowed process has no stderr or cannot write a log.
