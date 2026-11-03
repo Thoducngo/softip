@@ -1,0 +1,17 @@
+/* SoftIP bright flat fields: rounded, readable, without raised input shadows. */
+.softip-module{--entry-fill:#ffffff;--entry-ink:#19202d;--entry-edge:#ccd5e2;--entry-review:#fff2d1;--entry-review-edge:#cfb779;--entry-placeholder:#596779}
+:root[data-theme="dark"] .softip-module{--entry-fill:#e9edf4;--entry-ink:#19202d;--entry-edge:#bdc9d9;--entry-review:#fff0cf;--entry-review-edge:#cfb779;--entry-placeholder:#526175}
+.softip-module input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),.softip-module textarea,.softip-module select{
+  background:var(--entry-fill);color:var(--entry-ink);border-color:var(--entry-edge);box-shadow:none;color-scheme:light;
+}
+.softip-module .review input,.softip-module .review textarea,.softip-module .need-check{
+  background:var(--entry-review)!important;border-color:var(--entry-review-edge)!important;color:var(--entry-ink);box-shadow:none;
+}
+.softip-module input::placeholder,.softip-module textarea::placeholder{color:var(--entry-placeholder);opacity:1}
+.softip-module select option{background:var(--entry-fill);color:var(--entry-ink)}
+.softip-module .flag{background:var(--entry-fill);color:var(--entry-ink);border-color:var(--entry-edge);box-shadow:none}
+.softip-module .flag:has(input:checked){background:#deedff;border-color:#458de2;color:var(--entry-ink)}
+.softip-module .flag input{filter:none;color-scheme:light;accent-color:#007aff}
+.softip-module input:focus,.softip-module textarea:focus,.softip-module select:focus{
+  border-color:#007aff!important;box-shadow:none;outline:2px solid #007aff;outline-offset:2px;
+}

@@ -1,0 +1,31 @@
+HAVIP IP ASSISTANT
+Phiên bản: 3.1
+
+CẬP NHẬT BẢN 3.1
+- Tích hợp thêm Granting để tạo Report on grant và Patent Registration English.
+- Hỗ trợ Bằng độc quyền sáng chế và Bằng độc quyền giải pháp hữu ích.
+- Report Giải pháp hữu ích ghi thời hạn "remaining valid for 10 years from the filing date".
+- Bổ sung 03 Người nhận thư: SIMAT IP FIRM; PANASONIC APPLIANCES VIETNAM CO., LTD.; BE-IP CONSULTANCY LTD.
+- Có thể chọn nhanh trong cả Filing Report và Publication.
+- Bổ sung nhãn liên hệ tùy chỉnh T, M, Tel và Fax cho Filing Report.
+
+CHỨC NĂNG
+- Filing Report: giữ nguyên chức năng của Filing v2.3.
+- Publication: giữ nguyên chức năng của Publication v2.7.
+- Granting: tích hợp chức năng của Granting v1.6.3; trang 1 văn bằng giải pháp hữu ích có khung viền giống mẫu sáng chế.
+- Một màn hình chính và một giấy phép trực tuyến dùng chung.
+
+CÁCH SỬ DỤNG
+1. Giải nén toàn bộ file ZIP vào một thư mục riêng.
+2. Bấm đúp HAVIP_IP_Assistant_v3.1.exe.
+3. Chọn Filing Report, Publication hoặc Granting trên màn hình chính.
+4. Chọn PDF, rà soát thông tin, chọn nơi lưu và tạo tài liệu.
+
+GIẤY PHÉP
+- Mã giấy phép hiện tại tiếp tục được dùng cho app chung.
+- Mỗi mã gắn với một máy và có thể bị thu hồi hoặc chuyển máy trên trang quản trị.
+- PDF và nội dung hồ sơ không được tải lên máy chủ giấy phép.
+
+LƯU Ý
+- Filing Report cần Microsoft Word để tạo file Report on filing dạng .doc.
+- Không chạy EXE trực tiếp bên trong WinRAR/7-Zip; phải giải nén trước.

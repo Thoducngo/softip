@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200" preserveAspectRatio="xMidYMid slice">
+  <!-- Original metallic composition, not a reproduced Apple wallpaper. -->
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#97836b"/><stop offset=".34" stop-color="#69625e"/><stop offset=".65" stop-color="#25232b"/><stop offset="1" stop-color="#18171e"/></linearGradient>
+    <linearGradient id="champagne" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#6f604e"/><stop offset=".45" stop-color="#b4a58b"/><stop offset=".75" stop-color="#7b7467"/><stop offset=".93" stop-color="#e6dfcf"/><stop offset="1" stop-color="#615f5c"/></linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2=".3"><stop stop-color="#3b3940"/><stop offset=".37" stop-color="#656266"/><stop offset=".67" stop-color="#aaa8a4"/><stop offset=".8" stop-color="#e2e1d9"/><stop offset=".9" stop-color="#bab9b2"/><stop offset="1" stop-color="#747473"/></linearGradient>
+    <linearGradient id="graphite" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0d0e16"/><stop offset=".5" stop-color="#2f2d35"/><stop offset=".8" stop-color="#615959"/><stop offset="1" stop-color="#92857a"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="1" x2=".7" y2="0"><stop stop-color="#ddd2ce" stop-opacity=".06"/><stop offset=".55" stop-color="#ece8de" stop-opacity=".8"/><stop offset="1" stop-color="#fff8e5" stop-opacity=".92"/></linearGradient>
+    <radialGradient id="vignette"><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#080911" stop-opacity=".3"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <path d="M0 0h1800v1200H0z" fill="url(#base)"/>
+  <path d="M-70-70H1030C850 194 1130 256 959 515S477 767-70 805Z" fill="url(#champagne)"/>
+  <path d="M1860-80H1250C902 143 1071 362 812 568S822 947 1860 1050Z" fill="url(#silver)"/>
+  <path d="M-70 1250V939C210 596 506 779 778 657S1295 719 1510 1250Z" fill="#080810" opacity=".32" filter="url(#soft)"/>
+  <path d="M-70 1250V947C210 614 506 796 778 674S1295 736 1510 1250Z" fill="url(#graphite)"/>
+  <g fill="none" stroke="url(#edge)">
+    <path d="M1030-70C850 194 1130 256 959 515S477 767-70 805" stroke-width="3"/>
+    <path d="M1013-70C827 194 1104 258 938 501S460 750-70 789" stroke-width="1" opacity=".45"/>
+    <path d="M1250-80C902 143 1071 362 812 568S822 947 1860 1050" stroke-width="2"/>
+    <path d="M-70 947C210 614 506 796 778 674S1295 736 1510 1250" stroke-width="3"/>
+    <path d="M-70 971C217 634 510 815 787 697S1300 761 1480 1250" stroke-width="1" opacity=".35"/>
+  </g>
+  <path d="M0 0h1800v1200H0z" fill="url(#vignette)"/>
+</svg>

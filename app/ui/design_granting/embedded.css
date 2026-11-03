@@ -1,0 +1,9 @@
+/* Keep the approved design module inside the common SoftIP window. */
+body.embedded{background:transparent}
+body.embedded>header{display:none}
+body.embedded main{padding:0 0 100px;gap:14px}
+body.embedded .workspace,body.embedded aside{border-radius:20px}
+body.embedded aside{top:0}
+body.embedded .previewbody{max-height:calc(100vh - 155px)}
+body.embedded footer{padding:13px 18px}
+@media(max-width:800px){body.embedded main{padding-bottom:135px}}

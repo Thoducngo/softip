@@ -1,0 +1,49 @@
+/* The final design-granting module uses the same Focus Split workbench. */
+body.design-focus{--ink:#16243c;--muted:#65758a;--line:#dce3ec;--teal:#007f8b;background:#fff}
+body.design-focus main.focus-workbench{display:grid;grid-template-columns:minmax(300px,45%) minmax(430px,55%);align-items:stretch;gap:0}
+.design-focus .workspace.focus-editor{border:0;border-radius:0;box-shadow:none;background:#fff;overflow:hidden;min-width:0;min-height:0}
+.design-focus aside.focus-viewer{position:static;border:0;border-right:1px solid #cfd9e6;border-radius:0;box-shadow:none;min-height:0;min-width:0}
+.design-focus nav.focus-tabs{position:static;padding:0 23px;background:#fff;box-shadow:none;gap:22px}
+.design-focus .focus-tabs .tab{flex:none;padding:0 3px;line-height:1.4;font-size:13px}
+.design-focus .focus-tabs .tab.active{box-shadow:none;background:transparent}
+.design-focus .focus-messages:has(#warnings:empty){display:none}
+.design-focus #warnings{margin:10px 22px 0;padding:9px 12px;border:1px solid #e9d9ab;border-radius:6px;background:#fff8e8;font-size:11px;line-height:1.6}
+.design-focus .focus-form-scroll{padding:0 23px 22px;min-height:0}
+.design-focus .page{display:none;padding:18px 0 0}.design-focus .page.active{display:block}
+.design-focus .eyebrow{display:none}
+.design-focus h1{font-size:16px;letter-spacing:0;font-weight:650;margin:0 0 18px;color:#22334c}
+.design-focus h2{font-size:14px;font-weight:650;margin:20px 0 12px;color:#22334c}
+.design-focus .intro{font-size:12px;margin:0 0 18px;line-height:1.6;color:#65758a}
+.design-focus label{font-size:12px;color:#485c74;font-weight:500;margin-bottom:6px}
+.design-focus input:not([type=checkbox]):not([type=file]),.design-focus textarea,.design-focus select{font-size:13px;color:#25384f;background:#f7f9fc;border:1px solid #ccd6e2;border-radius:6px;box-shadow:none;padding:9px 11px;line-height:1.45}
+.design-focus input:not([type=checkbox]):not([type=file]),.design-focus select{min-height:37px}
+.design-focus textarea{min-height:64px}
+.design-focus input:focus,.design-focus textarea:focus,.design-focus select:focus{border-color:#3198a4;box-shadow:0 0 0 2px #168a9912;background:#fff}
+.design-focus .grid{gap:14px 18px}.design-focus .grid>.field{margin-bottom:0}.design-focus .field{margin-bottom:15px}
+.design-focus button{border:1px solid #ccd6e2;border-radius:6px;background:#f7f9fc;color:#38516e;font-size:12px;font-weight:550;padding:8px 12px;box-shadow:none;transform:none}
+.design-focus button:hover{background:#edf2f7;transform:none}.design-focus button.primary{background:#007f8b;border-color:#007f8b;color:#fff}.design-focus button.primary:hover{background:#006c78}
+.design-focus .focus-source{display:flex;align-items:center;justify-content:space-between;margin:0 14px 6px;min-height:40px;padding:0;border:0;box-shadow:none;background:transparent;border-radius:0;gap:10px}
+.design-focus #filename{font-size:10px;color:#65788f;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:0;min-width:0;flex:1}
+.design-focus .focus-pick-button{font-size:11px;white-space:nowrap;background:#fff;padding:7px 11px;flex-shrink:0}
+.design-focus .focus-pdf-tools{gap:5px;justify-content:flex-start}.design-focus .focus-pdf-tools button{border:0;padding:3px;font-size:20px;border-radius:5px;background:transparent;min-width:28px}
+.design-focus .focus-pdf-tools #previewPage{width:44px;min-height:28px;height:28px;padding:3px 6px;font-size:11px;text-align:center;background:#fff;border-radius:5px}
+.design-focus .focus-pdf-tools #focusDesignZoom{width:94px;min-height:28px;height:28px;padding:3px 6px;font-size:11px;background:#fff;border-radius:5px}
+.design-focus #focusDesignCount{font-size:11px;min-width:24px;white-space:nowrap}
+.design-focus .previewbody.focus-pdf-canvas{height:auto;max-height:none;min-height:0;margin:0;padding:16px;background:#edf1f5;border:0;border-radius:0;overflow:auto;text-align:center}
+.design-focus #preview{height:auto;margin:0 auto;border-radius:0;box-shadow:0 2px 10px #19395519;border:1px solid #d5dde7}
+.design-focus #previewEmpty{margin:0;padding:20px;font-size:12px;color:#7b8da3;min-height:230px;text-align:center}
+.design-focus .focus-thumbnails button{border-radius:5px;padding:4px 4px 6px;font-size:10px;background:transparent;border:1px solid transparent}
+.design-focus .focus-thumbnails button.active{border-color:#168fa0;background:#d3edf0;color:#006e79}
+.design-focus .author,.design-focus .importSource{padding:13px;background:#f6f9fc;border:1px solid #dde5ee;border-radius:6px}
+.design-focus .notice{background:#f6f9fc;border:1px solid #dde5ee;color:#5c6e83;border-radius:6px;font-size:11px;line-height:1.6}
+.design-focus .next{margin-top:22px;background:#eef6f7;color:#007b86;border-color:#d2e6e8;font-size:12px}
+.design-focus details{margin-top:18px}.design-focus summary{font-size:12px;color:#506782}
+.design-focus .drawing{border-radius:6px;background:#f8fafc}.design-focus .drawing .picture{background:#edf1f5}
+.design-focus .drawing .controls button{font-size:11px;padding:4px 8px;background:#fff}.design-focus .drawing .controls input{width:50px;font-size:10px;min-height:25px;padding:4px}
+.design-focus footer.actionbar.focus-actionbar{position:relative;inset:auto;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;min-height:68px;padding:13px 18px;border:0;border-top:1px solid #dce3ec;background:#fff;border-radius:0;backdrop-filter:none;box-shadow:none;gap:14px}
+.design-focus #status{font-size:10px;color:#7b899b;max-width:45%;line-height:1.5}.design-focus #status.error{color:#a32d35}
+.design-focus footer .actions{display:flex;align-items:center;gap:8px}.design-focus #generate{border-radius:6px;font-size:12px;padding:10px 15px;white-space:nowrap}
+.design-focus #results{border-radius:6px;border-color:#c7e4d9;background:#f0faf6;font-size:12px}
+.design-focus dialog{border:1px solid #cdd8e3;border-radius:8px;box-shadow:0 16px 60px #19344b30;background:#fff}
+@media(max-width:1000px){body.design-focus main.focus-workbench{grid-template-columns:minmax(270px,42%) minmax(0,58%)}.design-focus nav.focus-tabs{gap:15px;padding:0 18px}.design-focus .focus-form-scroll{padding-left:18px;padding-right:18px}.design-focus .focus-tabs .tab{font-size:12px}.design-focus .focus-pdf-tools{padding-left:8px;padding-right:8px;gap:3px}.design-focus .focus-thumbnails{width:62px;min-width:62px;padding-left:5px;padding-right:5px}.design-focus footer.actionbar.focus-actionbar{padding:12px;gap:10px}.design-focus #status{max-width:34%}}
+@media(max-width:700px){body.design-focus main.focus-workbench{display:flex;flex-direction:column;overflow:auto}.design-focus aside.focus-viewer{flex:none;height:38vh;min-height:260px;border-right:0;border-bottom:1px solid #cfd9e6}.design-focus .workspace.focus-editor{flex:none;min-height:450px;overflow:visible}.design-focus .focus-form-scroll{flex:none;overflow:visible;padding-bottom:20px}.design-focus .grid{grid-template-columns:1fr}.design-focus .full{grid-column:auto}.design-focus footer.actionbar.focus-actionbar{position:sticky;bottom:0;flex-direction:row;z-index:4}.design-focus #status{max-width:35%}.design-focus .focus-tabs .tab{font-size:11px}.design-focus .focus-pdf-empty{min-height:100px}.design-focus .drawtools{flex-wrap:wrap}}

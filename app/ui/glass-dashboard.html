@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SoftIP</title><style>.glass-desk.softip-dashboard>.focus-rail{z-index:20;overflow:visible}.glass-desk.softip-dashboard>.focus-host{position:relative;z-index:0}.gate{display:none;position:fixed;inset:0;z-index:1000;background:#13213955;backdrop-filter:blur(18px);align-items:center;justify-content:center;padding:24px}.gate.show{display:flex}.gate-card{width:min(490px,100%);padding:28px;border-radius:26px;background:var(--glass-strong,#fff);border:1px solid #ffffffbb;box-shadow:0 20px 70px #13213933;color:var(--ink,#15213b)}.gate h2{margin:18px 0 10px;font-size:23px}.gate p{font-size:13px;line-height:1.6}.gate label{display:block;margin:14px 0 8px;font-size:13px}.gate input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #b8c9e5;border-radius:10px;font-size:14px}.gate .actions{display:flex;gap:8px;margin-top:14px}.gate button{padding:10px 16px;border:1px solid #c9d9ef;border-radius:12px;cursor:pointer}.gate .primary{background:#087fff;color:white}.gate #licenseError{color:#bc3028}.softip-gate-brand{display:flex;justify-content:space-between;align-items:center}.softip-gate-brand strong{font-size:26px;color:#087fff}.softip-gate-brand span{font-size:10px}.license-mini{display:block;padding:8px 0;font-size:12px}</style></head>
+<body>
+<div id="licenseGate" class="gate show" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><div class="gate-card">
+<h2 id="gateTitle">Kích hoạt SoftIP</h2><p id="licenseMessage">Đang kiểm tra giấy phép…</p>
+<label for="licenseKey">Mã giấy phép</label><input id="licenseKey" autocomplete="off" spellcheck="false" placeholder="HAVIP-XXXXX-XXXXX-XXXXX-XXXXX">
+<div class="actions"><button id="activate" class="primary">Kích hoạt</button><button id="refresh">Kiểm tra lại</button></div><p id="licenseError" role="alert"></p>
+<p>Mỗi mã dùng cho một máy. Sau khi kích hoạt, app cho phép làm việc ngoại tuyến tối đa 24 giờ. Tài liệu được xử lý trên máy.</p>
+</div></div>
+<div class="mac-titlebar" aria-label="Cửa sổ SoftIP"><div class="mac-window-controls"><button id="windowClose" class="mac-dot mac-close" aria-label="Đóng SoftIP" title="Đóng SoftIP"><span>×</span></button><button id="windowMinimize" class="mac-dot mac-minimize" aria-label="Thu nhỏ cửa sổ" title="Thu nhỏ cửa sổ"><span>−</span></button><button id="windowMaximize" class="mac-dot mac-maximize" aria-label="Phóng to hoặc khôi phục cửa sổ" title="Phóng to hoặc khôi phục cửa sổ"><span>⤢</span></button></div><span id="windowNotice" role="status"></span></div>
+
+<aside class="focus-rail" aria-label="Chức năng SoftIP">
+<h1 class="focus-brand">SoftIP</h1>
+<nav class="focus-navigation" aria-label="Giai đoạn hồ sơ">
+<button class="focus-stage" data-stage="filing" aria-label="Filing"><span>Filing</span></button>
+<button class="focus-stage" data-stage="publication" aria-label="Publication"><span>Publication</span></button>
+<button class="focus-stage" data-stage="invitation" aria-label="Invitation"><span>Invitation</span></button>
+<button class="focus-stage" data-stage="granting" aria-label="Granting"><span>Granting</span></button>
+</nav>
+<div class="glass-utilities"><span class="glass-local-status"><i></i>Xử lý cục bộ trên máy</span><button id="themeToggle" type="button" aria-label="Chuyển giao diện tối" aria-pressed="false" title="Chuyển giao diện tối"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 13.2A8.6 8.6 0 0 1 10.8 3.6a8.6 8.6 0 1 0 9.6 9.6Z"/></svg></button><button id="settings" aria-label="Cài đặt SoftIP" aria-expanded="false" title="Cài đặt SoftIP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.6 2.2-2 .9L5.4 5 3 9l1.7 1.5v2.3L3 14.4l2.4 4L7.5 18l2 .9L10 21h4l.6-2.2 2-.9 2 .9 2.4-4-1.7-1.5v-2.3L21 9l-2.4-4-2.1.4-2-.9L14 3Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<span id="themeStatus" class="theme-status" role="status"></span>
+<div id="settingsPanel" class="glass-settings" hidden><strong>Cài đặt hồ sơ</strong><span class="softip-release-version">SoftIP __APP_VERSION__</span>  <nav class="focus-case-switcher" aria-label="Loại hồ sơ"><span>Loại hồ sơ</span><div role="group" aria-label="Chọn loại hồ sơ"><button data-kind="patent" aria-label="Sáng chế">Sáng chế</button><button data-kind="utility_solution" aria-label="Giải pháp hữu ích">Giải pháp hữu ích</button><button data-kind="industrial_design" aria-label="Kiểu dáng công nghiệp">Kiểu dáng công nghiệp</button></div></nav><span id="licensePill" class="license-mini" role="status">Kiểm tra giấy phép…</span><button id="shutdown">Thoát SoftIP</button></div>
+</aside>
+<input id="workflowPdfInput" type="file" accept="application/pdf" hidden>
+<main class="focus-host">
+  <header class="focus-host-header" hidden><strong id="moduleTitle">Hồ sơ nộp đơn</strong><span id="activeKind"></span><span id="activeFileName"></span><span id="filePill"></span></header>
+
+  <ol class="glass-workflow" aria-label="Tiến trình hồ sơ"><li><button data-step="0" aria-label="Chọn PDF"><span>1</span><b>Chọn PDF</b></button></li><li><button data-step="1" aria-label="Dữ liệu đơn"><span>2</span><b>Dữ liệu đơn</b></button></li><li><button data-step="2" aria-label="Báo cáo"><span>3</span><b>Báo cáo</b></button></li><li><button data-step="3" aria-label="Xuất Word"><span>4</span><b>Xuất Word</b></button></li></ol>
+  <div id="moduleViews" class="focus-module-views">
+    <iframe class="frame" data-workspace="filing_patent" data-module="filing" title="Filing · Sáng chế" hidden></iframe>
+    <iframe class="frame" data-workspace="filing_utility_solution" data-module="filing" title="Filing · Giải pháp hữu ích" hidden></iframe>
+    <iframe class="frame" data-workspace="filing_industrial_design" data-module="design_filing" title="Filing · Kiểu dáng công nghiệp" hidden></iframe>
+    <iframe class="frame" data-workspace="publication_patent" data-module="publication" title="Publication · Sáng chế" hidden></iframe>
+    <iframe class="frame" data-workspace="publication_utility_solution" data-module="publication" title="Publication · Giải pháp hữu ích" hidden></iframe>
+    <iframe class="frame" data-workspace="publication_industrial_design" data-module="publication" title="Publication · Kiểu dáng công nghiệp" hidden></iframe>
+    <iframe class="frame" data-workspace="invitation_patent" data-module="invitation" title="Invitation · Sáng chế" hidden></iframe>
+    <iframe class="frame" data-workspace="invitation_utility_solution" data-module="invitation" title="Invitation · Giải pháp hữu ích" hidden></iframe>
+    <iframe class="frame" data-workspace="invitation_industrial_design" data-module="invitation" title="Invitation · Kiểu dáng công nghiệp" hidden></iframe>
+    <iframe class="frame" data-workspace="granting_patent" data-module="granting" title="Granting · Sáng chế" hidden></iframe>
+    <iframe class="frame" data-workspace="granting_utility_solution" data-module="granting" title="Granting · Giải pháp hữu ích" hidden></iframe>
+    <iframe class="frame" data-workspace="granting_industrial_design" data-module="design_granting" title="Granting · Kiểu dáng công nghiệp" hidden></iframe>
+  </div>
+</main>
+<footer class="glass-credit"><span class="softip-footer-version">SoftIP __APP_VERSION__</span><span aria-hidden="true">·</span><span>design by Thod.Ngo</span></footer>
+<script>
+(() => {
+  const byId=id=>document.getElementById(id);
+  const modules={filing:{title:'Filing',url:'__FILING_URL__'},publication:{title:'Publication',url:'__PUBLICATION_URL__'},granting:{title:'Granting',url:'__GRANTING_URL__'},design_granting:{title:'Granting KDCN',url:'__DESIGN_GRANTING_URL__'},design_filing:{title:'Filing KDCN',url:'__DESIGN_FILING_URL__'},invitation:{title:'Invitation',url:'__INVITATION_URL__'}};
+  const kinds={patent:'Sáng chế',utility_solution:'Giải pháp hữu ích',industrial_design:'Kiểu dáng công nghiệp'};
+  const workspaces={};
+  for(const stage of ['filing','publication','invitation','granting'])for(const kind of Object.keys(kinds)){
+    const key=stage+'_'+kind;workspaces[key]={stage,kind,module:kind==='industrial_design'&&stage==='filing'?'design_filing':stage==='granting'&&kind==='industrial_design'?'design_granting':stage};
+  }
+  const frames=[...document.querySelectorAll('iframe.frame')];
+  const pendingFiles=new Map(),readyFrames=new Set();
+  function deliverFile(key){const frame=frames.find(item=>item.dataset.workspace===key);if(!frame||!readyFrames.has(key)||!pendingFiles.has(key))return;const file=pendingFiles.get(key);pendingFiles.delete(key);frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin)}
+  let selected='filing_patent';const fileNames={};const phases={};const lastUsed={filing:'filing_patent',publication:'publication_patent',invitation:'invitation_industrial_design',granting:'granting_patent'};
+  function updateWorkflow(){const phase=phases[selected]??0;document.querySelectorAll('.glass-workflow li').forEach((item,index)=>{item.classList.toggle('active',index===phase);item.classList.toggle('complete',index<phase);if(index===phase)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current')})}
+  function selectWorkspace(key){
+    const item=workspaces[key];if(!item)return;selected=key;lastUsed[item.stage]=key;
+    byId('moduleTitle').textContent=modules[item.stage].title;byId('activeKind').textContent=kinds[item.kind];byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';
+    document.querySelectorAll('.focus-case-switcher button').forEach(button=>{const active=button.dataset.kind===item.kind;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
+    document.querySelectorAll('.focus-stage').forEach(button=>button.classList.toggle('active',button.dataset.stage===item.stage));
+    document.querySelectorAll('.focus-stage').forEach(button=>{if(button.dataset.stage===item.stage)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
+    frames.forEach(frame=>{const active=frame.dataset.workspace===key;frame.hidden=!active;if(active&&!frame.hasAttribute('src')){const url=new URL(modules[item.module].url);url.searchParams.set('softip_kind',item.kind);url.searchParams.set('softip_stage',item.stage);url.searchParams.set('glass_layout','reference');url.searchParams.set('softip_theme',document.documentElement.dataset.softipTheme==='dark'?'dark':'light');frame.src=url.href}});
+    byId('settingsPanel').hidden=true;byId('settings').setAttribute('aria-expanded','false');updateWorkflow();
+  }
+  document.querySelectorAll('.focus-case-switcher button').forEach(button=>button.addEventListener('click',()=>selectWorkspace(workspaces[selected].stage+'_'+button.dataset.kind)));
+  document.querySelectorAll('.focus-stage').forEach(button=>button.addEventListener('click',()=>selectWorkspace(lastUsed[button.dataset.stage])));
+  window.addEventListener('message',event=>{
+    const frame=frames.find(frame=>frame.hasAttribute('src')&&event.source===frame.contentWindow&&event.origin===new URL(frame.src).origin);
+    if(!frame)return;const key=frame.dataset.workspace;
+    if(event.data?.type==='softip-glass-ready'){readyFrames.add(key);deliverFile(key);return}
+    if(event.data?.type==='softip-invitation-route'){
+      const kind=String(event.data.kind);
+      if(key!==selected||workspaces[key].stage!=='invitation'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
+      const target='invitation_'+kind;pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
+    }
+    if(event.data?.type==='softip-filing-route'){
+      const kind=String(event.data.kind);
+      if(key!==selected||workspaces[key].stage!=='filing'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
+      const target='filing_'+kind;if(target===key)return;
+      pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
+    }
+    if(event.data?.type==='softip-granting-route'){
+      if(key!==selected||workspaces[key].stage!=='granting'||event.data.kind!=='industrial_design'||!(event.data.file instanceof File))return;
+      const target='granting_industrial_design';pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
+    }
+    if(event.data?.type==='softip-glass-kind'){const kind=String(event.data.kind);if(Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind);return}
+    if(event.data?.type==='softip-glass-phase'){const phase=Number(event.data.phase);if(Number.isInteger(phase)&&phase>=1&&phase<=3&&fileNames[key]){phases[key]=phase;if(key===selected)updateWorkflow()}return}
+    if(event.data?.type!=='softip-focus-file')return;
+    phases[key]=event.data.name?1:0;fileNames[key]=String(event.data.name||'');if(key===selected){byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';updateWorkflow()}
+  });
+  document.querySelectorAll('.glass-workflow button').forEach(button=>button.addEventListener('click',()=>{const phase=Number(button.dataset.step);const frame=frames.find(frame=>frame.dataset.workspace===selected);if(!frame||!frame.hasAttribute('src'))return;if(phase===0){byId('workflowPdfInput').click();return}phases[selected]=phase;updateWorkflow();frame.contentWindow.postMessage({type:'softip-glass-command',phase},new URL(frame.src).origin)}));
+  byId('workflowPdfInput').onchange=()=>{const file=byId('workflowPdfInput').files[0];const frame=frames.find(frame=>frame.dataset.workspace===selected);if(file&&frame?.hasAttribute('src'))frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin);byId('workflowPdfInput').value=''};
+  byId('settings').onclick=()=>{const open=byId('settingsPanel').hidden;byId('settingsPanel').hidden=!open;byId('settings').setAttribute('aria-expanded',String(open))};
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){byId('settingsPanel').hidden=true;byId('settings').setAttribute('aria-expanded','false')}});
+  async function api(path,data){const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Không thực hiện được yêu cầu.');return result}
+  byId('shutdown').onclick=async()=>{if(!confirm('Thoát SoftIP?'))return;try{await api('/api/shutdown',{});document.body.innerHTML='<main class="focus-closed"><h2>Đã tắt SoftIP</h2><p>Có thể đóng thẻ trình duyệt này.</p><small>design by Thod.Ngo</small></main>'}catch(error){window.alert(error.message)}};
+  byId('windowClose').onclick=()=>byId('shutdown').click();
+
+  let licenseValid=false;
+  function applyStatus(info){const valid=!!info.valid;byId('licenseGate').classList.toggle('show',!valid);byId('licenseMessage').textContent=info.message||'Chưa kích hoạt giấy phép cho máy này.';byId('licensePill').textContent=valid?'Giấy phép hợp lệ'+(info.key_last4?' · …'+info.key_last4:''):'Chưa kích hoạt';if(valid){byId('licenseError').textContent='';byId('licenseKey').value='';if(!licenseValid)selectWorkspace(selected)}licenseValid=valid}
+  async function status(refresh){try{applyStatus(await api('/api/license-status?refresh='+(refresh?'1':'0')))}catch(error){applyStatus({valid:false,message:error.message})}}
+  byId('activate').onclick=async()=>{const key=byId('licenseKey').value.trim();if(!key){byId('licenseError').textContent='Anh nhập mã giấy phép trước nhé.';return}byId('activate').disabled=true;byId('licenseError').textContent='Đang kiểm tra giấy phép…';try{applyStatus(await api('/api/license-activate',{license_key:key}))}catch(error){byId('licenseError').textContent=error.message}finally{byId('activate').disabled=false}};
+  byId('refresh').onclick=()=>status(true);byId('licenseKey').addEventListener('keydown',event=>{if(event.key==='Enter')byId('activate').click()});
+  status(true);setInterval(()=>status(true),15*60*1000);
+
+})();
+</script>
+<script src="/desktop-controls.js"></script></body></html>

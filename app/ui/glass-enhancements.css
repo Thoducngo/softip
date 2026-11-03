@@ -1,0 +1,20 @@
+/* Keep the approved Glass Desk skin while adding workspace controls. */
+body.softip-module.glass-desk .focus-workbench.glass-resizable {
+  grid-template-columns: minmax(220px,var(--glass-pdf-width,28.4%)) 14px minmax(360px,1fr);
+  gap: 0;
+}
+.glass-pane-resizer { cursor: col-resize; touch-action: none; position:relative; border-radius:8px; outline:none; }
+.glass-pane-resizer::after { content:''; position:absolute; top:38%; bottom:38%; left:5px; width:4px; border-radius:4px; background:#96b6d7; opacity:.45; transition:opacity .15s,background .15s; }
+.glass-pane-resizer:hover::after,.glass-pane-resizer:focus-visible::after,.glass-pane-resizer.dragging::after { opacity:1; background:#247dff; }
+body.glass-pane-dragging,body.glass-pane-dragging * { cursor:col-resize!important; user-select:none!important; }
+[data-glass-empty-hidden] { display:none!important; }
+.glass-filing .glass-internal-flags { display:none!important; }
+#alerts:empty,#parseWarning:empty,#warnings:empty { display:none!important; }
+.glass-compact-tools { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; color:#627791; font-size:12px; }
+body.softip-module.glass-desk .glass-compact-tools button { border:1px solid #c5d7ef; background:#f1f7fe; color:#2267bb; border-radius:8px; font-size:12px; padding:5px 10px; min-height:28px; box-shadow:none; }
+.glass-title-note { display:block; font-size:11px; line-height:1.4; color:#537296; margin-top:5px; }
+.glass-title-note[data-state="error"] { color:#936620; }
+@media(max-width:740px) {
+  body.softip-module.glass-desk .focus-workbench.glass-resizable { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .glass-pane-resizer { display:none; }
+}

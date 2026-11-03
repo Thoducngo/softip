@@ -1,0 +1,18 @@
+/* SoftIP white content background; the outer home and wallpaper stay unchanged. */
+html:has(>body.softip-module),html[data-theme="dark"]:has(>body.softip-module){background:#fff;color-scheme:light}
+.softip-module,:root[data-theme="dark"] .softip-module{
+  background:#fff;color:#19202d;color-scheme:light;
+  --ink:#19202d;--text:#19202d;--navy:#19202d;--brand2:#19202d;--muted:#586273;
+  --bg:#fff;--surface:#fff;--paper:#fff;--field:#f3f6fb;--soft:#f3f6fb;--line:#dce3ed;
+  --blue:#007aff;--blue2:#007aff;--brand:#007aff;--good:#16814e;--ok:#16814e;--bad:#c9343f;
+  --glass:#fffffff0;--glass-strong:#ffffffef;--glass-edge:#d2dce9;--segment:#eaf2fd;
+  --glass-shadow:0 4px 14px #17233b10,inset 0 1px 1px #ffffffcf;
+}
+.softip-module:before{display:none}
+.softip-module :is(.panel,.source,.source-card){background:#fff;border-color:#dce3ed;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.softip-module .panel-head{background:#fff;border-color:#dce3ed}
+.softip-module .actionbar{background:#fffffff5;border-color:#d2dce9;box-shadow:0 5px 18px #17233b14}
+.softip-module .tabs,.softip-module .stepbar{background:#fffffff5;border-color:#d2dce9}
+.softip-module .tab.active,.softip-module .stepbar .step.active{background:#eaf2fd;color:#19202d}
+.softip-module .manual,:root[data-theme="dark"] .softip-module .manual{background:#fff0c7;color:#785200}
+.softip-module .toast.error{background:#af293a;color:#fff}
