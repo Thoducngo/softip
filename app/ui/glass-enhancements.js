@@ -24,22 +24,37 @@
   const togglePdf=document.createElement('button');togglePdf.type='button';togglePdf.className='glass-pdf-toggle';
   togglePdf.textContent='Thu gọn PDF';togglePdf.setAttribute('aria-expanded','true');
   header.append(heading,togglePdf);
-  let ratio=null,drag=null;
-  const limits=()=>({min:220,max:Math.max(220,Math.min(work.clientWidth*.65,work.clientWidth-370))});
+  let ratio=null,drag=null,resizeFrame=0,renderedWidth,renderedTotal;
+  const min=220;
+  const maxWidth=total=>Math.max(min,Math.min(total*.65,total-370));
+  separator.setAttribute('aria-valuemin',String(min));
   function renderWidth(){
-    if(!separator.getClientRects().length||!work.clientWidth)return;
-    const {min,max}=limits();
-    const pixels=Math.round(Math.max(min,Math.min(max,work.clientWidth*(ratio??.32))));
-    work.style.setProperty('--glass-pdf-width',pixels+'px');
-    separator.setAttribute('aria-valuemin',String(min));
+    if(!separator.getClientRects().length)return;
+    const total=work.clientWidth;
+    if(!total)return;
+    const max=maxWidth(total);
+    const pixels=Math.round(Math.max(min,Math.min(max,total*(ratio??.32))));
+    if(pixels!==renderedWidth){
+      work.style.setProperty('--glass-pdf-width',pixels+'px');
+      separator.setAttribute('aria-valuenow',String(pixels));
+      renderedWidth=pixels;
+    }else if(total===renderedTotal)return;
     separator.setAttribute('aria-valuemax',String(Math.round(max)));
-    separator.setAttribute('aria-valuenow',String(pixels));
-    separator.setAttribute('aria-valuetext',Math.round(100*pixels/work.clientWidth)+'% vùng làm việc');
+    separator.setAttribute('aria-valuetext',Math.round(100*pixels/total)+'% vùng làm việc');
+    renderedTotal=total;
   }
   function setWidth(pixels){
-    const {min,max}=limits();
-    ratio=Math.max(min,Math.min(max,pixels))/work.clientWidth;
+    const total=work.clientWidth;
+    if(!total)return;
+    ratio=Math.max(min,Math.min(maxWidth(total),pixels))/total;
     renderWidth();
+  }
+  function applyDrag(){
+    resizeFrame=0;
+    if(drag?.pending===undefined)return;
+    const width=drag.pending;
+    delete drag.pending;
+    setWidth(width);
   }
   togglePdf.onclick=()=>{
     const collapsed=work.classList.toggle('glass-pdf-collapsed');
@@ -49,8 +64,16 @@
     if(!collapsed)renderWidth();
   };
   separator.addEventListener('pointerdown',event=>{if(event.button!==0||!event.isPrimary)return;event.preventDefault();separator.focus();drag={id:event.pointerId,x:event.clientX,width:viewer.getBoundingClientRect().width};separator.setPointerCapture(event.pointerId);separator.classList.add('dragging');document.body.classList.add('glass-pane-dragging')});
-  separator.addEventListener('pointermove',event=>{if(drag?.id===event.pointerId)setWidth(drag.width+event.clientX-drag.x)});
-  const stop=()=>{drag=null;separator.classList.remove('dragging');document.body.classList.remove('glass-pane-dragging')};
+  separator.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    drag.pending=drag.width+event.clientX-drag.x;
+    if(!resizeFrame)resizeFrame=requestAnimationFrame(applyDrag);
+  });
+  const stop=event=>{
+    if(drag?.id!==event.pointerId)return;
+    if(resizeFrame){cancelAnimationFrame(resizeFrame);applyDrag()}
+    drag=null;separator.classList.remove('dragging');document.body.classList.remove('glass-pane-dragging');
+  };
   separator.addEventListener('pointerup',stop);separator.addEventListener('pointercancel',stop);separator.addEventListener('lostpointercapture',stop);
   const reset=()=>{ratio=null;renderWidth()};
   separator.ondblclick=reset;

@@ -67,6 +67,10 @@
   function deliverFile(key){const frame=frames.find(item=>item.dataset.workspace===key);if(!frame||!readyFrames.has(key)||!pendingFiles.has(key))return;const file=pendingFiles.get(key);pendingFiles.delete(key);frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin)}
   let selected='filing_patent';const fileNames={};const phases={};const completed={};const lastUsed={filing:'filing_patent',publication:'publication_patent',invitation:'invitation_industrial_design',granting:'granting_patent'};
   const flowBack=document.querySelector('.glass-flow-back'),flowNext=document.querySelector('.glass-flow-next');
+  function updateSourceStatus(){
+    byId('activeFileName').textContent=fileNames[selected]||'Chọn PDF để bắt đầu';
+    byId('filePill').textContent=fileNames[selected]?'Đã chọn PDF':'Xử lý trên máy';
+  }
   function updateWorkflow(){
     const phase=phases[selected]??0,hasFile=!!fileNames[selected];
     document.querySelectorAll('.glass-workflow li').forEach((item,index)=>{
@@ -90,7 +94,7 @@
   }
   function selectWorkspace(key){
     const item=workspaces[key];if(!item)return;selected=key;lastUsed[item.stage]=key;
-    byId('moduleTitle').textContent=modules[item.stage].title;byId('activeKind').textContent=kinds[item.kind];byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';
+    byId('moduleTitle').textContent=modules[item.stage].title;byId('activeKind').textContent=kinds[item.kind];updateSourceStatus();
     document.querySelectorAll('.focus-case-switcher button').forEach(button=>{const active=button.dataset.kind===item.kind;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
     document.querySelectorAll('.focus-stage').forEach(button=>button.classList.toggle('active',button.dataset.stage===item.stage));
     document.querySelectorAll('.focus-stage').forEach(button=>{if(button.dataset.stage===item.stage)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
@@ -102,7 +106,13 @@
   window.addEventListener('message',event=>{
     const frame=frames.find(frame=>frame.hasAttribute('src')&&event.source===frame.contentWindow&&event.origin===new URL(frame.src).origin);
     if(!frame||!event.data||typeof event.data!=='object'||Array.isArray(event.data))return;const key=frame.dataset.workspace;
-    if(event.data?.type==='softip-glass-ready'){readyFrames.add(key);deliverFile(key);return}
+    if(event.data?.type==='softip-glass-ready'){
+      if(readyFrames.has(key)){
+        delete fileNames[key];delete phases[key];delete completed[key];
+        if(key===selected){updateSourceStatus();updateWorkflow()}
+      }
+      readyFrames.add(key);deliverFile(key);return;
+    }
     if(event.data?.type==='softip-invitation-route'){
       const kind=event.data.kind;
       if(key!==selected||workspaces[key].stage!=='invitation'||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
@@ -131,8 +141,7 @@
     fileNames[key]=event.data.name;phases[key]=fileNames[key]?1:0;
     completed[key]=new Set(fileNames[key]?[0]:[]);
     if(key===selected){
-      byId('activeFileName').textContent=fileNames[key]||'Chọn PDF để bắt đầu';
-      byId('filePill').textContent=fileNames[key]?'Đã chọn PDF':'Xử lý trên máy';
+      updateSourceStatus();
       if(fileNames[key])requestPhase(1);
       updateWorkflow();
     }
@@ -140,9 +149,18 @@
   document.querySelectorAll('.glass-workflow button').forEach(button=>button.addEventListener('click',()=>requestPhase(Number(button.dataset.step))));
   flowBack.onclick=()=>{const previous=(phases[selected]??0)-1;if(previous>=0)requestPhase(previous,previous===0)};
   flowNext.onclick=()=>{const next=(phases[selected]??0)+1;if(next<=3)requestPhase(next)};
-  byId('workflowPdfInput').onchange=()=>{const file=byId('workflowPdfInput').files[0];const frame=frames.find(frame=>frame.dataset.workspace===selected);if(file&&frame?.hasAttribute('src'))frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin);byId('workflowPdfInput').value=''};
+  byId('workflowPdfInput').onchange=()=>{
+    const input=byId('workflowPdfInput'),file=input.files[0];
+    if(file){pendingFiles.set(selected,file);deliverFile(selected)}
+    input.value='';
+  };
   byId('settings').onclick=()=>{const open=byId('settingsPanel').hidden;byId('settingsPanel').hidden=!open;byId('settings').setAttribute('aria-expanded',String(open))};
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'){byId('settingsPanel').hidden=true;byId('settings').setAttribute('aria-expanded','false')}});
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||byId('settingsPanel').hidden||document.querySelector('dialog[open]'))return;
+    byId('settingsPanel').hidden=true;
+    byId('settings').setAttribute('aria-expanded','false');
+    byId('settings').focus();
+  });
   async function api(path,data){const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Không thực hiện được yêu cầu.');return result}
   byId('shutdown').onclick=async()=>{if(!confirm('Thoát SoftIP?'))return;try{await api('/api/shutdown',{});document.body.innerHTML='<main class="focus-closed"><h2>Đã tắt SoftIP</h2><p>Có thể đóng thẻ trình duyệt này.</p><small>design by Thod.Ngo</small></main>'}catch(error){window.alert(error.message)}};
   byId('windowClose').onclick=()=>byId('shutdown').click();

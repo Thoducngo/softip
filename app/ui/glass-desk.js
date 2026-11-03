@@ -11,7 +11,7 @@
   let parentOrigin=null;
   if(embedded){
     try{
-      const referrer=new URL(document.referrer);
+      const referrer=new URL(location.ancestorOrigins?.[0]||document.referrer);
       if(referrer.protocol==='http:'&&['127.0.0.1','localhost'].includes(referrer.hostname))parentOrigin=referrer.origin;
     }catch(_){}
   }
@@ -35,9 +35,9 @@
   card.classList.add('glass-file-card');card.replaceChildren(icon,info,input,pick,clear);
   const badge=viewer.querySelector('.focus-local');badge.classList.add('glass-pdf-badge');badge.textContent='Chưa có PDF';
   let selectedFile=null;
-  const fileUpdate=()=>{const file=input.files?.[0];if(file){selectedFile=file;if(fileName)fileName.textContent=file.name;const bytes=file.size;const size=bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';const stamp=new Date(file.lastModified);meta.textContent=size+' · '+stamp.toLocaleDateString('vi-VN')+' '+stamp.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});pick.hidden=true;clear.hidden=false;badge.textContent='Đang đọc PDF';badge.classList.remove('loaded')}else{if(fileName)fileName.textContent='Chọn PDF để bắt đầu';pick.hidden=false;clear.hidden=true}};
+  const fileUpdate=()=>{const file=input.files?.[0];if(file){selectedFile=file;if(fileName){fileName.textContent=file.name;fileName.title=file.name}const bytes=file.size;const size=bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';const stamp=new Date(file.lastModified);meta.textContent=size+' · '+stamp.toLocaleDateString('vi-VN')+' '+stamp.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});pick.hidden=true;clear.hidden=false;badge.textContent='Đang đọc PDF';badge.classList.remove('loaded')}else{if(fileName){fileName.textContent='Chọn PDF để bắt đầu';fileName.removeAttribute('title')}pick.hidden=false;clear.hidden=true}};
   input.addEventListener('change',fileUpdate);
-  if(filing)card.addEventListener('drop',event=>{const file=event.dataTransfer?.files?.[0];if(file){selectedFile=file;meta.textContent=(file.size/1048576).toFixed(1)+' MB';pick.hidden=true;clear.hidden=false}});
+  if(filing)card.addEventListener('drop',event=>{const file=event.dataTransfer?.files?.[0];if(file){selectedFile=file;if(fileName)fileName.title=file.name;meta.textContent=(file.size/1048576).toFixed(1)+' MB';pick.hidden=true;clear.hidden=false}});
   clear.onclick=()=>{if(!confirm('Bỏ PDF và dữ liệu đang nhập của mục này?'))return;send('softip-focus-file',{name:''});location.reload()};
   const tools=viewer.querySelector('.focus-pdf-tools'),page=document.createElement('div'),zoom=document.createElement('div');
   page.className='glass-page-controls';zoom.className='glass-zoom-controls';

@@ -91,6 +91,12 @@
     } catch (_) {}
   }
   function explain(kind, raw, status) {
+    const sourcePath = kind === 'parse' && /Errno\s*2\b/i.test(raw) ?
+      raw.match(/['"]([A-Za-z]:[\\/][^'"]+\.pdf)['"]/i)?.[1] : null;
+    if (sourcePath?.replaceAll('\\\\','\\').length >= 260)
+      return ['source_path_length','Không mở được đường dẫn tạm của PDF. Anh rút ngắn tên tệp rồi chọn lại.'];
+    if (/WinError\s*206\b|file name too long|path too long/i.test(raw))
+      return ['path_length','Đường dẫn quá dài. Anh rút ngắn tên tệp hoặc chọn thư mục gần ổ đĩa hơn.'];
     if (/hỏng hoặc.{0,35}mật khẩu/i.test(raw))
       return ['pdf', 'Không mở được PDF. Anh kiểm tra tệp có bị hỏng hoặc được bảo vệ bằng mật khẩu.'];
     if (/password|mật khẩu|encrypt|security handler/i.test(raw))

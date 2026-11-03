@@ -60,7 +60,7 @@
     });
   } else if (window.parent !== window) {
     let parentOrigin = null;
-    try {parentOrigin = new URL(document.referrer).origin;} catch (_) {}
+    try {parentOrigin = new URL(location.ancestorOrigins?.[0] || document.referrer).origin;} catch (_) {}
     if (parentOrigin) {
       window.addEventListener('message', event => {
         if (event.source === window.parent && event.origin === parentOrigin &&

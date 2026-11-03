@@ -40,6 +40,9 @@ body.softip-module.glass-desk .focus-workbench.glass-resizable{grid-template-col
 .glass-desk .glass-file-info{display:flex!important;flex-direction:column;gap:4px}
 .glass-desk .glass-file-info :is(.filename,.file-name,#filename){font-size:12px!important;font-weight:600;line-height:1.3}
 .glass-desk .glass-file-info .glass-file-meta{font-size:11px;margin:0;line-height:1.25}
+.glass-desk .glass-file-info :is(.filename,.file-name,#filename,.glass-file-meta) {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
 .glass-desk .glass-pdf-icon{height:29px;width:24px;min-width:24px;border-width:2px;font-size:7px;border-radius:4px;box-shadow:none}
 .glass-desk .glass-pdf-icon:before{border-top-width:7px;border-left-width:7px}
 .glass-desk .glass-clear-file{font-size:19px;height:24px}
@@ -262,7 +265,10 @@ html .glass-desk .glass-date-field>.glass-calendar {
   background:var(--demo-card); color:var(--demo-accent);
 }
 html .glass-desk .gate { backdrop-filter:blur(5px); }
-html .glass-desk .glass-settings { backdrop-filter:none; }
+html .glass-desk .glass-settings {
+  box-sizing:border-box; min-width:0; width:min(300px,calc(100% - 12px));
+  max-height:calc(100dvh - 108px); overflow:auto; overscroll-behavior:contain; backdrop-filter:none;
+}
 html .glass-desk .gate-card label { color:var(--ref-label); font-weight:600; }
 html .glass-desk :is(button,a,summary):focus-visible { outline-offset:2px; }
 html .glass-desk :is(.glass-file-select,.focus-actionbar button):not(:disabled):hover { filter:brightness(.94); }
