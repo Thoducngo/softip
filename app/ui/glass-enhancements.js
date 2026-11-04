@@ -11,7 +11,7 @@
     if(flags){flags.classList.add('glass-internal-flags');const caption=flags.previousElementSibling;if(caption?.classList.contains('section-title'))caption.classList.add('glass-internal-flags')}
   }
   const generate=$('generate');
-  const rename=()=>{if(generate&&!/^Đang/.test(generate.textContent)&&generate.textContent!=='Xuất report'){generate.textContent='Xuất report';generate.title='Xuất report và bản dịch tiếng Anh'}};
+  const rename=()=>{if(generate&&!/^Đang/.test(generate.textContent)&&generate.textContent!=='Xuất báo cáo'){generate.textContent='Xuất báo cáo';generate.title='Xuất báo cáo và bản dịch tiếng Anh'}};
   rename();if(generate)new MutationObserver(rename).observe(generate,{childList:true,subtree:true,characterData:true});
 
   // A real separator supports pointer, touch, and keyboard resizing.

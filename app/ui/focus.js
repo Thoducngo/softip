@@ -64,7 +64,7 @@
   let actionbar, showOutput;
   if(filing){
     const panels=[...main.querySelectorAll(':scope > .panel')];
-    const names=['Dữ liệu đơn','Báo cáo','Xuất Word'];
+    const names=['Dữ liệu đơn','Báo cáo','Xuất báo cáo'];
     const selectedPanels=panels.slice(0); // Source was moved out before collecting.
     const choose=index=>{selectedPanels.forEach((panel,i)=>panel.hidden=i!==index);tabs.querySelectorAll('button').forEach((button,i)=>{button.classList.toggle('active',i===index);i===index?button.setAttribute('aria-current','page'):button.removeAttribute('aria-current')});scroll.scrollTop=0};
     selectedPanels.forEach((panel,index)=>{panel.classList.add('focus-form-panel');scroll.append(panel);const button=document.createElement('button');button.type='button';button.textContent=names[index];button.addEventListener('click',()=>choose(index));tabs.append(button)});
@@ -83,7 +83,7 @@
   }else{
     const nativeTabs=main.querySelector('.tabs');
     const buttons=[...nativeTabs.querySelectorAll('.tab')];
-    buttons.forEach((button,index)=>{button.textContent=['Dữ liệu đơn','Báo cáo','Xuất Word'][index];tabs.append(button);button.addEventListener('click',()=>{scroll.scrollTop=0;buttons.forEach(other=>{other===button?other.setAttribute('aria-current','page'):other.removeAttribute('aria-current')})})});
+    buttons.forEach((button,index)=>{button.textContent=['Dữ liệu đơn','Báo cáo','Xuất báo cáo'][index];tabs.append(button);button.addEventListener('click',()=>{scroll.scrollTop=0;buttons.forEach(other=>{other===button?other.setAttribute('aria-current','page'):other.removeAttribute('aria-current')})})});
     buttons[0]?.setAttribute('aria-current','page');
     const panel=main.querySelector(':scope > .panel');if(panel){panel.classList.add('focus-form-panel');scroll.append(panel)}
     actionbar=main.querySelector('.actionbar');actionbar.classList.add('focus-actionbar');

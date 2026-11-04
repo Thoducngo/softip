@@ -111,7 +111,7 @@ def parse_pdf(path):
             try:filing_date=numeric(raw.replace(' ',''))
             except DesignFilingError:pass
     continuation_page=next((i+1 for i,p in enumerate(pages) if re.search(r'(?m)^\s*(?:\d+\s*)?(?:NGUOI NOP DON KHAC|TAC GIA KHAC)\b',fold_text(p.text))),0)
-    data={'application_no':app,'filing_date':filing_date,'or_ref':first(r'(\d{2,6}\s*/\s*[A-Z]{1,5}\d{2,5}\s*/\s*VN)',p1).replace(' ',''),'title_vn':'','title_en':'','field_vn':'','field_en':'','locarno':'','applicants':[],'authors':[],'priorities':[],'fees':{},'warnings':warnings,'form_pages':str(len(pages)),'description_pages':'','photos_count':'','sets_count':'','report_date':date.today().strftime('%d/%m/%Y'),'yr_ref':'','debit_note_no':'','salutation':'Dear Colleagues,','source_pages':len(pages),'source_continuation_page':continuation_page,'source_name':path.name,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'source_pdf':str(path)}
+    data={'application_no':app,'filing_date':filing_date,'or_ref':first(r'(\d{2,6}\s*/\s*[A-Z]{1,5}\d{2,5}\s*/\s*VN)',p1).replace(' ',''),'title_vn':'','title_en':'','field_vn':'','field_en':'','locarno':'','applicants':[],'authors':[],'priorities':[],'fees':{},'warnings':warnings,'form_pages':str(len(pages)),'description_pages':'','photos_count':'','sets_count':'','report_date':date.today().strftime('%d/%m/%Y'),'yr_ref':'','debit_note_no':'','salutation':'Dear Colleagues','source_pages':len(pages),'source_continuation_page':continuation_page,'source_name':path.name,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'source_pdf':str(path)}
     # Titles and Locarno are adjacent cells; extract independently to avoid interleaving.
     for table in pages[0].tables:
         for row in table:

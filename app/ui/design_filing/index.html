@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SoftIP · Filing kiểu dáng</title><link rel="stylesheet" href="/design-filing.css"><style>/* Shared approved SoftIP skin is inserted here. */</style></head><body>
 <main>
 <section class="source"><div><b>Tờ khai kiểu dáng công nghiệp</b><div id="fileName" class="file-name">Chưa chọn PDF</div></div><label class="file-button">Chọn PDF<input id="pdfFile" type="file" accept=".pdf,application/pdf"></label></section>
-<nav class="tabs"><button class="tab active" data-page="publication">Dữ liệu đơn</button><button class="tab" data-page="report">Báo cáo</button><button class="tab" data-page="output">Xuất Word</button></nav>
+<nav class="tabs"><button class="tab active" data-page="publication">Dữ liệu đơn</button><button class="tab" data-page="report">Báo cáo</button><button class="tab" data-page="output">Xuất báo cáo</button></nav>
 <section class="panel">
  <div id="warnings" class="warning" role="status"></div>
  <div id="publication" class="page active">
@@ -14,7 +14,7 @@
   <details class="design-filing-extra"><summary>Văn bản PDF để đối chiếu</summary><pre id="sourceText"></pre></details>
  </div>
  <div id="report" class="page"><h2 class="section-title">Người nhận thư</h2><div class="field full"><label for="recipient_profile">Chọn người nhận thư</label><select id="recipient_profile"><option value="custom">Tự nhập</option></select></div><div class="grid" id="recipientFields"></div><h2 class="section-title">Thông tin report</h2><div class="grid" id="reportFields"></div></div>
- <div id="output" class="page"><h2 class="section-title">Xuất hồ sơ</h2><div class="field full"><label for="output_dir">Thư mục xuất</label><input id="output_dir"></div><p>Xuất report và Application as filed tiếng Anh theo mẫu đã chọn.</p><div id="results" hidden></div></div>
+ <div id="output" class="page"><h2 class="section-title">Xuất hồ sơ</h2><div class="field full"><label for="output_dir">Thư mục xuất</label><input id="output_dir"></div><p>Xuất báo cáo và Application as filed tiếng Anh theo mẫu đã chọn.</p><div id="results" hidden></div></div>
 </section>
-<div class="actionbar"><span id="status" role="status">Sẵn sàng. Anh chọn tờ khai PDF.</span><div class="actions"><button id="openFolder" type="button">Mở thư mục</button><button id="generate" type="button" class="primary" disabled>Xuất report</button></div></div>
+<div class="actionbar"><span id="status" role="status">Sẵn sàng. Anh chọn tờ khai PDF.</span><div class="actions"><button id="openFolder" type="button">Mở thư mục</button><button id="generate" type="button" class="primary" disabled>Xuất báo cáo</button></div></div>
 </main><script src="/design-filing.js"></script></body></html>

@@ -78,7 +78,7 @@ def parse_pdf(path):
       'signatory_vn':signatory(text) if not english else '', 'signatory_en':fold_text(signatory(text)), 'warnings':warnings,
       'source_language':'en' if english else 'vi','source_signoff_page':signoff_page,
       'report_date':date.today().strftime('%d/%m/%Y'),'yr_ref':'','or_ref':'','debit_note_no':'','recipient_profile':'custom',
-      'recipient_name':'','salutation':'Dear Colleagues,' if kind=='industrial_design' else 'Dear Sirs,','source_name':path.name,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+      'recipient_name':'','salutation':'Dear Colleagues','source_name':path.name,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
       'evidence':{'pages':[{'number':i+1,'text':p.text} for i,p in enumerate(pages)]}}
     labels=[r'Le phi cap van bang bao ho',r'Phi dang ba',r'Phi cong bo(?! anh)',r'Phi cong bo anh chup/hinh ve thu hai tro di']
     if kind!='industrial_design':

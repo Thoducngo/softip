@@ -8,7 +8,7 @@
     const stepbar=document.querySelector('.stepbar');
     if(stepbar){
       document.body.classList.add('filing-form');
-      const panels=[...document.querySelectorAll('main > .panel')],names=['Chọn PDF','Dữ liệu đơn','Báo cáo','Xuất Word'];
+      const panels=[...document.querySelectorAll('main > .panel')],names=['Chọn PDF','Dữ liệu đơn','Báo cáo','Xuất báo cáo'];
       const buttons=panels.map((panel,index)=>{
         const button=document.createElement('button');button.type='button';button.className='step';button.textContent=(index+1)+' · '+(names[index]||'Thông tin');
         button.addEventListener('click',()=>{panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});buttons.forEach(item=>{item.classList.toggle('active',item===button);if(item===button)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current')})});

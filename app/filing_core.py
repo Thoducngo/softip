@@ -201,7 +201,7 @@ class FilingData:
     recipient_attention: str = "Ms. Wong"
     yr_ref: str = ""
     report_date: str = ""
-    salutation: str = "Dear Mr. Bless,"
+    salutation: str = "Dear Colleagues"
     debit_note_no: str = ""
     substantive_exam_deadline: str = ""
     poa_deadline: str = ""
