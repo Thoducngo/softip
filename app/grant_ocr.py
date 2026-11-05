@@ -10,7 +10,8 @@ import sys
 import tempfile
 import pypdfium2 as pdfium
 from PIL import ImageOps
-from pdf_reader import PdfPage, PdfReadError, _ocr_bundled_image, _render_ocr_page, clean_text, read_pdf_pages
+from pdf_reader import (PdfPage, PdfReadError, _bundled_pdf_page, _ocr_bundled_image,
+                        _read_bundled_scan, _render_ocr_page, clean_text, read_pdf_pages)
 
 
 def _recover_title(document, result, size, runtime, folder):
@@ -141,74 +142,50 @@ def read_grant_pages(source: Path) -> tuple[list[PdfPage], list[str]]:
             if application:
                 raise InvitationDetected(application_kind(application))
         raise PdfReadError('PDF cấp bằng cần có đủ trang 1 và trang 2. Nếu đây là thông báo nộp phí, anh mở Invitation.')
-    if len(pages) == 2 and all(pdf_reader._quality(page.text, 'granting') >= 25 for page in pages):
+    if not any(pdf_reader._needs_ocr(page, 'granting', index) for index, page in enumerate(pages)):
         return pages, warnings
     runtime = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent)) / 'ocr_runtime'
-    node = runtime / 'node.exe'
-    if not node.exists():
-        raise PdfReadError('Không tìm thấy bộ OCR tiếng Việt đi kèm SoftIP.')
     document = pdfium.PdfDocument(str(source))
-    layout_text = ''
     try:
-        if len(document) < 2:
-            raise PdfReadError('PDF cấp bằng cần có đủ trang 1 và trang 2.')
-        dimensions = []
-        with tempfile.TemporaryDirectory(prefix='softip_grant_vi_') as folder:
-            paths = []
-            for index in (0, 1):
-                page = document[index]
-                width, height = page.get_size()
-                bitmap = page.render(scale=4.0)
-                image = bitmap.to_pil().convert('RGB')
-                bitmap.close()
-                page.close()
-                # Remove light security backgrounds while retaining dark printed text.
-                image = ImageOps.grayscale(image)
-                if index == 0:
-                    image = image.point(lambda level: 0 if level < 150 else 255)
-                path = Path(folder) / f'grant-page-{index+1}.png'
-                image.save(path)
-                paths.append(path)
-                dimensions.append((width, height, image.width, image.height))
-            result = subprocess.run([str(node), str(runtime / 'recognize.cjs'), *map(str, paths)],
-                                    capture_output=True, text=True, encoding='utf-8', errors='replace',
-                                    creationflags=0x08000000 if os.name == 'nt' else 0, timeout=150)
-            if result.returncode:
-                raise PdfReadError('Bộ OCR tiếng Việt chưa đọc được PDF này; vui lòng dùng bản scan rõ hơn.')
-            recognized = json.loads(result.stdout)
-            from grant_parser import detached_inid_codes
-            if detached_inid_codes(clean_text(recognized[1]['text'])):
+        with tempfile.TemporaryDirectory(prefix='softip_grant_vi_') as temporary:
+            folder = Path(temporary)
+            for index, native in enumerate(pages):
+                if not pdf_reader._needs_ocr(native, 'granting', index):
+                    continue
                 try:
-                    image, _, _, dpi = _render_ocr_page(document, 1, 'granting')
-                    alternate = Path(folder) / 'grant-layout-300.png'
-                    ImageOps.grayscale(image).save(alternate, dpi=(dpi, dpi))
-                    retry = _ocr_bundled_image(alternate)
-                    if retry.get('confidence', 0) >= 65:
-                        layout_text = clean_text(retry['text'])
-                except (OSError, ValueError, PdfReadError, pdfium.PdfiumError):
-                    # The original OCR and its coordinates remain usable.
-                    pass
-            try:
-                _recover_title(document, recognized[1], dimensions[1], runtime, folder)
-            except (OSError, ValueError, subprocess.TimeoutExpired):
-                pass
-            try:
-                _recover_ipc_edition(document, recognized[1], dimensions[1], runtime, folder)
-            except (OSError, ValueError, subprocess.TimeoutExpired):
-                # A failed detail pass must not discard successfully read pages.
-                pass
+                    result, size = _read_bundled_scan(document, index, folder, 'granting')
+                except PdfReadError:
+                    result = None
+                if result is None:
+                    warnings.append(f'Trang {index + 1}: OCR chưa đọc rõ; anh kiểm tra lại PDF.')
+                    continue
+                layout_text = ''
+                if index == 1:
+                    from grant_parser import detached_inid_codes
+                    try:
+                        if detached_inid_codes(clean_text(result['text'])):
+                            image, _, _, dpi = _render_ocr_page(document, 1, 'granting')
+                            alternate = folder / 'grant-layout-300.png'
+                            ImageOps.grayscale(image).save(alternate, dpi=(dpi, dpi))
+                            retry = _ocr_bundled_image(alternate)
+                            if retry.get('confidence', 0) >= 65:
+                                layout_text = clean_text(retry['text'])
+                    except (OSError, ValueError, PdfReadError, pdfium.PdfiumError):
+                        pass
+                    for recover in (_recover_title, _recover_ipc_edition):
+                        try:
+                            recover(document, result, size, runtime, folder)
+                        except (OSError, ValueError, subprocess.TimeoutExpired, pdfium.PdfiumError):
+                            # A failed detail pass must not discard full-page OCR.
+                            pass
+                if native.image_backed and not pdf_reader._better_ocr_text(result['text'], native.text, 'granting'):
+                    continue
+                pages[index] = _bundled_pdf_page(result, size, 'granting')
+                pages[index].ocr_layout_text = layout_text
     finally:
         document.close()
-    output = []
-    for index, (result, size) in enumerate(zip(recognized, dimensions)):
-        width, height, pxwidth, pxheight = size
-        words = [{**word, 'x0':word['x0'] * width/pxwidth, 'x1':word['x1'] * width/pxwidth,
-                  'top':word['top'] * height/pxheight, 'bottom':word['bottom'] * height/pxheight} for word in result['words']]
-        page = PdfPage(clean_text(result['text']), words, width, height, 'ocr-vie')
-        if index == 1:
-            page.ocr_layout_text = layout_text
-        if len(pages) > index and pdf_reader._quality(pages[index].text, 'granting') >= 25:
-            page = pages[index]
-        output.append(page)
-    warnings.append('Đã nhận dạng trang 1–2 bằng OCR tiếng Việt/Anh trên máy. Vui lòng đối chiếu các trường được đánh dấu trước khi xuất.')
-    return output, warnings
+    if not any(page.text for page in pages):
+        raise PdfReadError('Bộ OCR tiếng Việt chưa đọc được PDF này; vui lòng dùng bản scan rõ hơn.')
+    if any(page.method.startswith('ocr') for page in pages):
+        warnings.append('Đã nhận dạng các trang cấp bằng bằng OCR tiếng Việt/Anh trên máy. Vui lòng đối chiếu các trường được đánh dấu trước khi xuất.')
+    return pages, warnings

@@ -17,6 +17,7 @@ import pdfplumber
 import pypdfium2 as pdfium
 from pdfminer.pdfdocument import PDFPasswordIncorrect
 from PIL import Image, ImageOps
+from scan_consensus import merge_scan_passes
 
 
 class PdfReadError(RuntimeError):
@@ -48,6 +49,7 @@ class PdfPage:
     method: str = "text"
     tables: list = field(default_factory=list)
     ocr_layout_text: str = ""
+    image_backed: bool = False
 
 
 IPC_PATTERN = r"\b([A-H])([0-9OIl]{2})([A-Z])\s*(\d+)\s*/\s*(\d+)\b"
@@ -91,7 +93,15 @@ def _quality(text: str, kind: str) -> float:
     return min(letters, 1500) / 150 + anchors * 8 - corruption * 8
 
 
+def _has_page_image(page) -> bool:
+    # A scan can have an invisible, selectable OCR layer.
+    return any(min(image['width'], page.width) * min(image['height'], page.height)
+               >= page.width * page.height * .75 for image in page.images)
+
+
 def _needs_ocr(page: PdfPage, kind: str, index: int) -> bool:
+    if page.image_backed:
+        return True
     text = page.text
     if len(re.sub(r"\W", "", text)) < 60:
         return True
@@ -105,6 +115,12 @@ def _needs_ocr(page: PdfPage, kind: str, index: int) -> bool:
     if kind == "granting":
         return _quality(text, kind) < 25
     return False
+
+
+def _better_ocr_text(recognized: str, native: str, kind: str) -> bool:
+    def rank(text):
+        return _quality(text, kind), sum(first != second for first, second in zip(text, fold_text(text)))
+    return rank(recognized) > rank(native)
 
 
 def _ocr_image(image_path: Path) -> dict:
@@ -129,47 +145,71 @@ def _ocr_image(image_path: Path) -> dict:
         raise PdfReadError("OCR không trả về dữ liệu hợp lệ.") from exc
 
 
-def _render_ocr_page(pdf, index: int, kind: str):
-    """Render at about 300 DPI while bounding the bitmap for oversized sheets."""
+def _render_ocr_page(pdf, index: int, kind: str, *, dpi: int | None = None):
+    """Render from the PDF itself, with a pixel cap for oversized pages."""
     with closing(pdf[index]) as page:
         width, height = page.get_size()
-        dpi, longest_edge = (288, 3500) if kind == 'publication' else (300, 4200)
-        scale = min(dpi / 72, longest_edge / max(width, height), math.sqrt(12_000_000 / (width * height)))
+        dpi = dpi or (288 if kind == 'publication' else 300)
+        if dpi > 396:
+            pixel_limit, longest_edge = 28_000_000, 6800
+        elif dpi > 300:
+            pixel_limit, longest_edge = 19_000_000, 5400
+        else:
+            pixel_limit, longest_edge = 12_000_000, 3500 if kind == 'publication' else 4200
+        scale = min(dpi / 72, longest_edge / max(width, height), math.sqrt(pixel_limit / (width * height)))
         with closing(page.render(scale=scale)) as bitmap:
             return bitmap.to_pil().convert("RGB"), width, height, max(1, round(scale * 72))
 
 
-def _read_bundled_page(image, width, height, dpi, index, folder, kind) -> PdfPage | None:
-    primary = image if kind == 'publication' else ImageOps.grayscale(image)
-    image_path = folder / f'ocr-{index + 1}.png'
-    best = None
-    for enhanced in (False, True):
-        variant = ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=.3) if enhanced else primary
-        metadata = {} if kind == 'publication' and not enhanced else {'dpi': (dpi, dpi)}
-        variant.save(image_path, **metadata)
+def _read_bundled_scan(pdf, index: int, folder: Path, kind: str):
+    base_dpi = 288 if kind in ('publication', 'granting') else 300
+    dimensions, paths = [], []
+    for pass_number, dpi in enumerate((base_dpi, 396, 504)):
         try:
-            payload = _ocr_bundled_image(image_path)
-        except PdfReadError:
-            break
-        # OCR positions refer to the rotated image after deskew. Use the
-        # Windows fallback if a substantial rotation would misplace fields.
-        if abs(float(payload.get('rotation', 0))) >= .01:
+            image, width, height, actual_dpi = _render_ocr_page(pdf, index, kind, dpi=dpi)
+            if kind != 'publication' or pass_number:
+                image = ImageOps.grayscale(image)
+            if kind == 'granting' and index == 0 and pass_number < 2:
+                # Keep the existing treatment for the colored security background.
+                image = image.point(lambda level: 0 if level < 150 else 255)
+            elif pass_number == 2:
+                image = ImageOps.autocontrast(image, cutoff=.3)
+            path = folder / f'ocr-{index + 1}-{dpi}.png'
+            metadata = {} if pass_number == 0 and kind in ('granting', 'publication') else {'dpi': (actual_dpi, actual_dpi)}
+            image.save(path, **metadata)
+        except (OSError, ValueError, pdfium.PdfiumError):
             continue
-        text = clean_text(payload['text'])
-        score = _quality(text, kind)
-        confidence = float(payload.get('confidence', 0))
-        if not text or not payload['words']:
-            continue
-        if kind == 'publication' and score < 20:
-            continue
-        if best is None or (score, confidence) > best[0]:
-            best = (score, confidence), payload
-        if confidence >= 80:
-            break
-    if best is None or best[0][1] < 65:
-        return None
-    _, payload = best
-    sx, sy = width / image.width, height / image.height
+        paths.append(path)
+        dimensions.append((width, height, image.width, image.height))
+    if not paths:
+        return None, None
+    try:
+        results = _ocr_bundled_images(paths, page_passes=True)
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    usable = [(payload, size) for payload, size in zip(results, dimensions)
+              if payload and payload['text'].strip() and payload['words'] and abs(payload.get('rotation', 0)) < .01]
+    if not usable:
+        return None, None
+    valid = [(payload, size) for payload, size in usable
+             if payload.get('confidence', 0) >= 65
+             and (kind != 'publication' or _quality(payload['text'], kind) >= 20)]
+    if not valid:
+        return None, None
+    # Prefer the familiar base layout when it is strong. If it missed most
+    # useful anchors, a sharper pass can provide the page's reading order.
+    baseline, size = valid[0]
+    top_score = max(_quality(payload['text'], kind) for payload, _ in valid)
+    if baseline['confidence'] < 80 or _quality(baseline['text'], kind) < top_score * .8:
+        baseline, size = max(valid, key=lambda entry: (_quality(entry[0]['text'], kind), entry[0]['confidence']))
+    alternatives = [(payload, geometry[2:]) for payload, geometry in usable if payload is not baseline]
+    return merge_scan_passes(baseline, size[2:], alternatives), size
+
+
+def _bundled_pdf_page(payload, size, kind) -> PdfPage:
+    width, height, pixel_width, pixel_height = size
+    sx, sy = width / pixel_width, height / pixel_height
     words = [{**word, 'text':clean_text(word['text']), 'x0':word['x0'] * sx, 'x1':word['x1'] * sx,
               'top':word['top'] * sy, 'bottom':word['bottom'] * sy} for word in payload['words']]
     text = payload['text']
@@ -184,11 +224,14 @@ def _read_bundled_page(image, width, height, dpi, index, folder, kind) -> PdfPag
 
 
 def _ocr_page(pdf, index: int, folder: Path, kind: str) -> tuple[PdfPage, str]:
-    original, width, height, dpi = _render_ocr_page(pdf, index, kind)
-    bundled = _read_bundled_page(original, width, height, dpi, index, folder, kind)
-    if bundled is not None:
-        return bundled, 'vi'
+    try:
+        payload, size = _read_bundled_scan(pdf, index, folder, kind)
+        if payload is not None:
+            return _bundled_pdf_page(payload, size, kind), 'vi'
+    except PdfReadError:
+        pass
     # Keep the existing Windows OCR path as a fallback with its own size cap.
+    original, width, height, _ = _render_ocr_page(pdf, index, kind)
     original.thumbnail((2500, 2500), Image.Resampling.LANCZOS)
     best = None
     # Only retry orientation if the first recognition does not contain useful labels.
@@ -217,21 +260,34 @@ def _ocr_page(pdf, index: int, folder: Path, kind: str) -> tuple[PdfPage, str]:
 
 
 def _ocr_bundled_image(image_path: Path, *, digits_only: bool = False) -> dict:
-    """Use the same offline Vietnamese/English OCR runtime as Granting."""
+    return _ocr_bundled_images([image_path], digits_only=digits_only)[0]
+
+
+def _ocr_bundled_images(paths, *, digits_only=False, page_passes=False):
+    """Reuse the offline OCR worker for the three renders of one page."""
     runtime = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent)) / 'ocr_runtime'
     command = [str(runtime / 'node.exe'), str(runtime / 'recognize.cjs')]
-    if digits_only:command.append('--digits')
-    command.append(str(image_path))
+    if digits_only:
+        command.append('--digits')
+    if page_passes:
+        command.append('--page-passes')
+    command.extend(map(str, paths))
     try:
         result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8',
                                 errors='replace', timeout=150,
                                 creationflags=0x08000000 if os.name == 'nt' else 0)
-        if result.returncode:raise PdfReadError('Bộ OCR cục bộ chưa đọc được ảnh này.')
-        payload = json.loads(result.stdout)[0]
-        if not isinstance(payload.get('text'), str) or not isinstance(payload.get('words'), list):
-            raise ValueError('Invalid OCR result')
-        return payload
-    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, IndexError) as exc:
+        if result.returncode:
+            raise PdfReadError('Bộ OCR cục bộ chưa đọc được ảnh này.')
+        payloads = json.loads(result.stdout)
+        if not isinstance(payloads, list) or len(payloads) != len(paths):
+            raise ValueError('Invalid OCR result count')
+        for payload in payloads:
+            if payload is None and page_passes:
+                continue
+            if not isinstance(payload, dict) or not isinstance(payload.get('text'), str) or not isinstance(payload.get('words'), list):
+                raise ValueError('Invalid OCR result')
+        return payloads
+    except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
         raise PdfReadError('Bộ OCR cục bộ chưa đọc được ảnh này.') from exc
 
 
@@ -250,6 +306,10 @@ def read_pdf_pages(source: Path, kind: str, *, include_tables: bool = False, max
                 except Exception:
                     text, words = "", []
                 entry = PdfPage(text, words, float(page.width), float(page.height))
+                try:
+                    entry.image_backed = _has_page_image(page)
+                except (KeyError, TypeError, ValueError):
+                    pass
                 if include_tables:
                     try:
                         entry.tables = page.extract_tables() or []
@@ -271,13 +331,15 @@ def read_pdf_pages(source: Path, kind: str, *, include_tables: bool = False, max
                 for index in candidates:
                     try:
                         recognized, language = _ocr_page(pdf, index, Path(folder), kind)
-                        if _quality(recognized.text, kind) > _quality(pages[index].text, kind):
+                        if _better_ocr_text(recognized.text, pages[index].text, kind):
                             # Text-derived tables are unreliable when their text layer was rejected.
                             pages[index] = recognized
                             ocr_pages.append(str(index + 1))
                             fallback_language |= not language.lower().startswith("vi")
                     except PdfReadError as exc:
                         warnings.append(f"Trang {index + 1}: {exc}")
+                    except (OSError, pdfium.PdfiumError):
+                        warnings.append(f"Trang {index + 1}: chưa tạo được ảnh cho OCR.")
         finally:
             pdf.close()
         if ocr_pages:
