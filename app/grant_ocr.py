@@ -18,6 +18,7 @@ def _recover_title(document, result, size, runtime, folder):
     from difflib import SequenceMatcher
     from grant_parser import field_blocks, after_label, compact
     from pdf_reader import fold_text
+    from title_ocr import read_zoomed_title, reviewed_title
     marker = next((w for w in result['words'] if w['text'].strip() == '(54)'), None)
     if marker is None:
         return
@@ -36,6 +37,15 @@ def _recover_title(document, result, size, runtime, folder):
         return
     old = compact(after_label(block))
     if not old:
+        return
+    words = [{**word, 'x0':word['x0'] * width/pxwidth, 'x1':word['x1'] * width/pxwidth,
+              'top':word['top'] * height/pxheight, 'bottom':word['bottom'] * height/pxheight}
+             for word in result['words']]
+    candidate = read_zoomed_title(document, 1, PdfPage(result['text'], words, width, height, 'ocr-vie'), old)
+    if candidate:
+        title, _ = reviewed_title(candidate, corroborated_ocr=True)
+        result['text'] = re.sub(r'(\(54\))[\s\S]*?(?=\(\d{2}\)|$)',
+                                lambda m: m[1]+' Tên sáng chế: '+title+'\n\n', result['text'], count=1)
         return
     page = document[1]
     try:

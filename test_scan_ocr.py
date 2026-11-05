@@ -73,6 +73,9 @@ class ScanOcrTests(unittest.TestCase):
         self.assertEqual(data.application_publication_date, '03/02/2025')
         self.assertEqual(data.patent_publication_date, '15/10/2026')
         self.assertEqual(data.ipc_edition, '2023.01')
+        self.assertEqual(data.title_vn,
+                         'CỔNG XẢ KHÔNG KHÍ CỦA MÁY ĐIỀU HÒA KHÔNG KHÍ VÀ '
+                         'MÁY ĐIỀU HÒA KHÔNG KHÍ CÓ CỔNG XẢ KHÔNG KHÍ NÀY')
 
     def test_invalid_owner_block_cannot_supply_an_address_for_the_cover_owner(self):
         cover = PdfPage('Chủ Bằng độc quyền: EXAMPLE CORP. (JP)\n1 Example Road\nSố đơn: 1-2026-12345',

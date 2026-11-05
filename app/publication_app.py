@@ -354,6 +354,7 @@ async function api(path,body){
 }
 function fill(data){
   fieldIds.forEach(id=>{if(data[id]!==undefined)$(id).value=Array.isArray(data[id])?data[id].join("\n"):data[id]||""});
+  $("title_vn").dataset.ocrTitleReview = data.title_ocr_review ? "true" : "";
   resetPatentFigure();
   resetDesignImages();
   const matched=Object.keys(recipientPresets).find(key=>recipientFieldIds.every(id=>$(id).value===(recipientPresets[key][id]||"")));

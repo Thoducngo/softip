@@ -4,11 +4,17 @@ const path = require('node:path');
 const { createWorker, PSM } = require('./node_modules/tesseract.js');
 
 async function main() {
-  const titleMode = process.argv.slice(2).includes('--title');
-  const digitsMode = process.argv.slice(2).includes('--digits');
-  const files = process.argv.slice(2).filter(value => value !== '--title' && value !== '--digits');
+  const args = process.argv.slice(2);
+  const detailMode = args.includes('--detail-title');
+  const titleMode = detailMode || args.includes('--title');
+  const digitsMode = args.includes('--digits');
+  const files = args.filter(value => !['--title', '--digits', '--detail-title'].includes(value));
+  const langPath = path.join(__dirname, detailMode ? 'tessdata_detail' : 'tessdata');
+  if (detailMode && !fs.existsSync(path.join(langPath, 'vie.traineddata'))) {
+    throw new Error('The bundled Vietnamese detail model is unavailable.');
+  }
   const worker = await createWorker(digitsMode ? ['eng'] : titleMode ? ['vie'] : ['vie', 'eng'], 1, {
-    langPath: path.join(__dirname, 'tessdata'),
+    langPath,
     cacheMethod: 'none', gzip: false,
     corePath: path.join(__dirname, 'node_modules/tesseract.js-core'),
     workerPath: path.join(__dirname, 'node_modules/tesseract.js/src/worker-script/node/index.js'),
@@ -18,7 +24,7 @@ async function main() {
     await worker.setParameters({ tessedit_pageseg_mode: digitsMode ? PSM.SINGLE_LINE : titleMode ? PSM.SINGLE_BLOCK : PSM.AUTO,
       preserve_interword_spaces: '1', tessedit_char_whitelist: digitsMode ? '0123456789' : '' });
     for (const filename of files) {
-      const { data } = await worker.recognize(fs.readFileSync(filename), { rotateAuto: true }, { text: true, tsv: true });
+      const { data } = await worker.recognize(fs.readFileSync(filename), { rotateAuto: !detailMode }, { text: true, tsv: true });
       const words = [];
       for (const row of data.tsv.split(/\r?\n/).slice(1)) {
         const cells = row.split('\t');

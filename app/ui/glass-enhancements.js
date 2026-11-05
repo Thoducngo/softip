@@ -107,7 +107,13 @@
   // The proposal never replaces source English or a title the user has edited.
   const vn=$('title_vn'),en=$('title_en');let lastAuto='',requestSerial=0,timer=null;
   const note=document.createElement('small');note.className='glass-title-note';note.hidden=true;en?.after(note);
+  const approve=document.createElement('button');approve.type='button';approve.className='secondary';
+  approve.textContent='Đã kiểm tra tên, gợi ý tiếng Anh';approve.hidden=true;note.after(approve);
   const propose=async()=>{const title=vn?.value.trim();if(!title||!en)return;if(en.value.trim()&&en.value!==lastAuto)return;
+    if(vn.dataset.ocrTitleReview==='true'){
+      note.hidden=false;note.dataset.state='review';note.textContent='Anh đối chiếu tên tiếng Việt với PDF trước khi gợi ý.';
+      approve.hidden=false;return;
+    }
     const serial=++requestSerial,generation=parseGeneration,existing=en.value;note.hidden=false;note.dataset.state='busy';note.textContent='Đang đề xuất tên tiếng Anh trên máy…';
     try{const res=await fetch('/api/title-suggestion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title_vn:title})});const body=await res.json();
       if(serial!==requestSerial||generation!==parseGeneration||title!==vn.value.trim()||en.value!==existing)return;
@@ -119,9 +125,10 @@
       for(const box of document.querySelectorAll('#alerts,#parseWarning,#warnings'))if([...box.children].every(el=>el.tagName==='BR')){const lines=box.innerText.split(/\n/),remaining=lines.filter(line=>!/(nhập|bổ sung|chưa.*(có|được))[^.]*tên[^.]*tiếng [Aa]nh/.test(line));if(remaining.length!==lines.length){box.replaceChildren(...remaining.flatMap((line,i)=>i?[document.createElement('br'),document.createTextNode(line)]:[document.createTextNode(line)]));if(!box.textContent.trim())box.classList.remove('show')}}
     }catch(error){if(serial===requestSerial&&generation===parseGeneration){note.dataset.state='error';note.textContent='Chưa đề xuất được tên. Anh có thể nhập tiếng Anh trực tiếp.'}}
   };
+  approve.onclick=()=>{delete vn.dataset.ocrTitleReview;approve.hidden=true;propose()};
   vn?.addEventListener('input',()=>{clearTimeout(timer);++requestSerial;timer=setTimeout(propose,650)});
-  en?.addEventListener('input',event=>{if(event.isTrusted){++requestSerial;lastAuto='';note.hidden=true}});
-  const resetParse=()=>{parseGeneration++;requestSerial++;lastAuto='';note.hidden=true;for(const el of folded)el.removeAttribute('data-glass-empty-hidden');folded=[];tools.hidden=true};
+  en?.addEventListener('input',event=>{if(event.isTrusted){++requestSerial;lastAuto='';note.hidden=true;approve.hidden=true}});
+  const resetParse=()=>{parseGeneration++;requestSerial++;lastAuto='';note.hidden=true;approve.hidden=true;if(vn)delete vn.dataset.ocrTitleReview;for(const el of folded)el.removeAttribute('data-glass-empty-hidden');folded=[];tools.hidden=true};
   input?.addEventListener('change',resetParse);viewer.querySelector('.glass-file-card')?.addEventListener('drop',resetParse);
   const afterRead=()=>{if(!badge?.classList.contains('loaded')||completedGeneration===parseGeneration)return;completedGeneration=parseGeneration;fold();propose()};
   if(badge)new MutationObserver(afterRead).observe(badge,{attributes:true,childList:true,characterData:true,subtree:true});afterRead();

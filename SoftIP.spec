@@ -32,7 +32,7 @@ a = Analysis([str(APP_DIR / "unified_app.py")], pathex=[str(APP_DIR)],
     hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=["tkinter"],
     noarchive=False, optimize=0)
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="SoftIP_v2.1.26",
+exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="SoftIP_v2.1.27",
     version=str(Path(SPECPATH) / "version_info.txt"),
     icon=str(APP_DIR / "assets" / "softip-ribbon-s.ico"),
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False,

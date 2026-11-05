@@ -1,0 +1,4 @@
+Vietnamese detail model from tesseract-ocr/tessdata_best, Apache-2.0.
+https://github.com/tesseract-ocr/tessdata_best/blob/9ddc24e750eec0994223a9edc3fcb434a2244f3b/vie.traineddata
+SHA-256: b6b49293d95d0b6dbd8780174627e82c75be957b6f4ed9862155540d6b00bb45
+Used only for local OCR of title regions. See LICENSE.

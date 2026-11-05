@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unicodedata
 import zipfile
+from contextlib import closing
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from html import escape, unescape
@@ -19,6 +20,7 @@ import pypdfium2 as pdfium
 from lxml import etree
 from PIL import Image, ImageChops, ImageOps
 from pdf_reader import PdfReadError, _ocr_bundled_image, clean_text, fold_text, normalize_ipc, normalize_wo, read_pdf_pages
+from title_ocr import read_zoomed_title, reviewed_title
 
 
 INID_CODES = (
@@ -58,6 +60,7 @@ class PublicationData:
     design_count: str = ""
     title_vn: str = ""
     title_en: str = ""
+    title_ocr_review: bool = False
     locarno_class: str = ""
     filing_date: str = ""
     publication_date: str = ""
@@ -695,9 +698,21 @@ def parse_publication_pdf(pdf_path: str | os.PathLike[str]) -> PublicationData:
         for page in extracted_pages:
             for code, value in _extract_design_fields_from_words(page.words, page.height).items():
                 fields[code] = value
-    raw_title, suggested_title = _english_title_suggestion(
-        _normalize_spaced_title_letters(fields.get("54", ""))
-    )
+    source_title = _normalize_spaced_title_letters(fields.get("54", ""))
+    zoomed_title = ''
+    for index, page in enumerate(extracted_pages):
+        if not page.method.startswith('ocr') or not any(word['text'] == '(54)' for word in page.words):
+            continue
+        try:
+            with closing(pdfium.PdfDocument(pdf_path)) as document:
+                zoomed_title = read_zoomed_title(document, index, page, source_title)
+        except pdfium.PdfiumError:
+            pass
+        break
+    raw_title, suggested_title = reviewed_title(zoomed_title or source_title, corroborated_ocr=bool(zoomed_title))
+    if not suggested_title:
+        raw_title, suggested_title = _english_title_suggestion(raw_title)
+    title_ocr_review = not suggested_title and any(page.method.startswith('ocr') for page in extracted_pages)
     publication_date_raw = fields.get("43", "")
     header_dates = DATE_PATTERN.findall(header)
     if not publication_date_raw and header_dates:
@@ -843,6 +858,7 @@ def parse_publication_pdf(pdf_path: str | os.PathLike[str]) -> PublicationData:
             "PDF có nhiều hơn 1 trang. App lấy hình minh họa ở trang đầu; hãy kiểm tra "
             "file Word sau khi xuất."
         )
+    data.title_ocr_review = title_ocr_review
     if not data.title_en:
         data.warnings.append("Chưa tự xác định được tên tiếng Anh; vui lòng nhập trước khi xuất.")
     if not data.representative:

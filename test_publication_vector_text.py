@@ -18,6 +18,8 @@ class VectorPublicationTests(unittest.TestCase):
         self.assertEqual(data.application_no,'1-2026-05840')
         self.assertEqual(data.publication_no,'129471 A')
         self.assertEqual(data.pct_application_no,'PCT/JP2024/046184')
+        self.assertEqual(data.title_vn,'SƠN GIÀU KẼM GỐC NƯỚC LOẠI MỘT THÀNH PHẦN')
+        self.assertEqual(data.title_en,'SINGLE-COMPONENT WATER-BASED ZINC-RICH PAINT')
         self.assertIn('Sáng chế liên quan đến sơn giàu kẽm gốc nước',data.abstract_vn)
         self.assertIn('70%',data.abstract_vn)
         self.assertIn('0,02%',data.abstract_vn)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pdf_reader import PdfPage, clean_text, fold_text, IPC_PATTERN, normalize_ipc, normalize_wo, _row_text
+from title_ocr import reviewed_title
 
 
 LABELS = {
@@ -216,10 +217,14 @@ def parse_pages(pages: list[PdfPage], source_pdf='', reader_warnings=()) -> dict
     title = compact(after_label(blocks.get('54','')))
     title_cover = compact(cover_block(cover,r'Ten sang che\s*:',r'Chu Bang|Patent Owner'))
     title = choose('title_vn',title,title_cover)
-    reviewed_title = next((t for t in REVIEWED_TITLES if compact(fold_text(t)).upper()==compact(fold_text(title)).upper()),None)
-    if reviewed_title:
-        title = data['title_vn'] = reviewed_title
+    prior_reviewed = next((t for t in REVIEWED_TITLES if compact(fold_text(t)).upper()==compact(fold_text(title)).upper()),None)
+    if prior_reviewed:
+        title = data['title_vn'] = prior_reviewed
     approved = TRANSLATIONS.get(compact(fold_text(title)).upper())
+    if not approved:
+        canonical, english = reviewed_title(title)
+        if english:
+            approved = canonical, english
     data['title_en'] = approved[1] if approved else ''
     if approved:
         data['title_vn'] = approved[0]
