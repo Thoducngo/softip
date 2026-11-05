@@ -118,6 +118,19 @@ def read_grant_pages(source: Path) -> tuple[list[PdfPage], list[str]]:
     # Reuse the native text reader without performing Windows OCR first.
     import pdf_reader
     pages, warnings = read_pdf_pages(source, 'granting', max_pages=2, ocr_enabled=False, allow_empty=True)
+    from invitation_core import invitation_application
+    from granting_core import InvitationDetected
+    from filing_identity import application_kind
+    application = invitation_application('\n'.join(page.text for page in pages))
+    if application:
+        raise InvitationDetected(application_kind(application))
+    if len(pages) < 2:
+        if not any(page.text.strip() for page in pages):
+            notice_pages, _ = read_pdf_pages(source, 'invitation', max_pages=1)
+            application = invitation_application('\n'.join(page.text for page in notice_pages))
+            if application:
+                raise InvitationDetected(application_kind(application))
+        raise PdfReadError('PDF cấp bằng cần có đủ trang 1 và trang 2. Nếu đây là thông báo nộp phí, anh mở Invitation.')
     if len(pages) == 2 and all(pdf_reader._quality(page.text, 'granting') >= 25 for page in pages):
         return pages, warnings
     runtime = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent)) / 'ocr_runtime'

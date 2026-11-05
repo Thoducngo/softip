@@ -24,6 +24,12 @@ class DesignGrantDetected(GrantingError):
     """The uploaded grant belongs to the industrial-design workspace."""
     pass
 
+class InvitationDetected(GrantingError):
+    """The document is a fee notice, not an issued patent."""
+    def __init__(self, kind):
+        self.kind = kind
+        super().__init__('Đã nhận diện thông báo mời nộp phí cấp bằng. Anh mở Invitation để xử lý hồ sơ.')
+
 
 MONTHS = [
     "January",

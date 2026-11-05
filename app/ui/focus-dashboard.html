@@ -115,7 +115,7 @@
     }
     if(event.data?.type==='softip-invitation-route'){
       const kind=event.data.kind;
-      if(key!==selected||workspaces[key].stage!=='invitation'||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
+      if(key!==selected||!['invitation','granting'].includes(workspaces[key].stage)||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
       const target='invitation_'+kind;pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
     }
     if(event.data?.type==='softip-filing-route'){

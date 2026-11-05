@@ -49,7 +49,7 @@ def insert_notice_qr(doc,template,qr,is_design):
     anchor=E.Element('{'+WP+'}anchor',distT='0',distB='0',distL='0',distR='0',simplePos='0',
                      relativeHeight='251658240',behindDoc='0',locked='0',layoutInCell='1',allowOverlap='1')
     E.SubElement(anchor,'{'+WP+'}simplePos',x='0',y='0')
-    for axis,points in [('H',75 if is_design else 60),('V',135 if is_design else 155)]:
+    for axis,points in [('H',75 if is_design else 40),('V',135 if is_design else 130)]:
         pos=E.SubElement(anchor,'{'+WP+'}position'+axis,relativeFrom='page')
         E.SubElement(pos,'{'+WP+'}posOffset').text=str(points*12700)
     extent=inline.find('wp:extent',NS);anchor.append(deepcopy(extent))

@@ -36,6 +36,7 @@ RUNTIME_TEMP = configure_runtime_temp()
 from granting_core import (
     GrantingError,
     DesignGrantDetected,
+    InvitationDetected,
     data_as_dict,
     data_from_mapping,
     generate_documents,
@@ -201,6 +202,13 @@ $('pdfFile').onchange=async()=>{
     const res=await fetch('/api/parse',{method:'POST',body:form});const payload=await res.json();
     if(serial!==grantParseSerial)return;
     if(!res.ok)throw new Error(payload.error||'Không đọc được PDF');
+    if(payload.route_stage==='invitation'){
+      if(window.parent!==window){
+        window.parent.postMessage({type:'softip-invitation-route',kind:payload.route_kind,file},'*');
+        $('status').textContent='Đã nhận diện thông báo nộp phí. Đang chuyển sang Invitation…';
+      }else toast(payload.message,true);
+      return;
+    }
     if(payload.route_kind==='industrial_design'){
       if(window.parent!==window){
         window.parent.postMessage({type:'softip-granting-route',kind:'industrial_design',file},'*');
@@ -307,13 +315,20 @@ class Handler(BaseHTTPRequestHandler):
         path = upload_dir / f"{upload_id}_{name}"
         with path.open("wb") as target:
             shutil.copyfileobj(item.file, target)
-        UPLOADS[upload_id] = path
         try:
             data = parse_grant_pdf(path)
+        except InvitationDetected as exc:
+            path.unlink(missing_ok=True)
+            self._json({'route_stage':'invitation','route_kind':exc.kind,'message':str(exc)})
+            return
         except DesignGrantDetected as exc:
-            UPLOADS.pop(upload_id,None)
+            path.unlink(missing_ok=True)
             self._json({'route_kind':'industrial_design','message':str(exc)})
             return
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        UPLOADS[upload_id] = path
         self._json({"upload_id": upload_id, "data": data_as_dict(data)})
 
     def _attachment(self):

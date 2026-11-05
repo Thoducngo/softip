@@ -187,7 +187,11 @@ class SourceFidelityTests(unittest.TestCase):
             root=etree.fromstring(archive.read('word/document.xml'))
         text=' '.join(''.join(p.xpath('.//w:t/text()',namespaces=ns))
                       for p in root.xpath('//w:p',namespaces=ns))
-        self.assertIn('Utility solution title:',text)
+        # The approved 08586 layout uses a shared "Title:" label. The body
+        # must still identify the application and subject as a utility solution.
+        self.assertIn('Title:',text)
+        self.assertIn('utility solution application:',text)
+        self.assertIn('The applied utility solution meets',text)
         self.assertNotIn('The applied invention meets',text)
 
     def test_patent_cover_term_starts_on_grant_date(self):

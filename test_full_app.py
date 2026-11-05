@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parent
 WORK=ROOT.parent
 sys.path.insert(0,str(ROOT/'app'))
 import filing_core,publication_core,granting_core,invitation_core,design_filing_core,grant_parser
+from app_version import APP_VERSION
 from test_new_regressions import validate_record
 from qa_poa_checks import document_poa,expected as expected_poa
 EXPECTED_DESIGN=runpy.run_path(str(WORK/'softip_design_filing_20261024/test_design_filing.py'))['EXPECTED']
@@ -52,7 +53,7 @@ def run(port,label,only=None):
     html=req(f'http://127.0.0.1:{port}/').decode()
     urls=dict(re.findall(r"\b(filing|publication|granting|design_granting|design_filing|invitation):\{title:'[^']*',url:'(http://127\.0\.0\.1:\d+)/'",html))
     assert len(set(urls.values()))==6 and html.count('data-workspace="')==12
-    assert 'SoftIP 2.1.20' in html and 'id="licenseGate"' in html
+    assert ('SoftIP '+APP_VERSION) in html and 'id="licenseGate"' in html
     assert req(f'http://127.0.0.1:{port}/api/license-status')['valid']
     (out/'endpoints.json').write_text(json.dumps(urls,indent=2),'utf8')
     results=json.loads((out/'results.json').read_text('utf8')) if only and (out/'results.json').exists() else []

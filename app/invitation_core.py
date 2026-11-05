@@ -49,13 +49,20 @@ def signatory(text):
     candidates=[compact(line) for line in original.splitlines() if compact(line) and not re.match(r'[-(]|Nhu tren|Luu:|As above|As abve|Archives',fold_text(compact(line)),re.I)]
     return candidates[-1] if candidates else ''
 
+def invitation_application(text):
+    """Identify a fee invitation from its body, without trusting the filename."""
+    folded=fold_text(text)
+    if not re.search(r'dap ung cac (?:dieu kien|tieu chuan) bao ho|meets? the requirements? of protection',folded,re.I):return ''
+    if not re.search(r'nguoi nop don can nop|cac khoan phi|following official fees',folded,re.I):return ''
+    return span(text,r'(?:So don|Filing number|Application No\.?)\s*:\s*([123]\s*-\s*\d{4}\s*-\s*\d{5,6})').replace(' ','')
+
 def parse_pdf(path):
     path=Path(path).resolve();pages,warnings=read_pdf_pages(path,'invitation',max_pages=30,include_tables=True)
     text='\n'.join(p.text for p in pages);folded=fold_text(text)
     english=bool(re.search(r'meets? the requirements? of protection',folded,re.I)) and not re.search(r'Nguoi nop don',folded,re.I)
     if not re.search(r'dap ung cac (?:dieu kien|tieu chuan) bao ho|meets? the requirements? of protection',folded,re.I) or not re.search(r'nguoi nop don can nop|cac khoan phi|following official fees',folded,re.I):
         raise InvitationError('PDF chưa được nhận dạng là thông báo chấp nhận bảo hộ và mời nộp phí cấp bằng.')
-    application=span(text,r'(?:So don|Filing number|Application No\.?)\s*:\s*([123]\s*-\s*\d{4}\s*-\s*\d{5,6})').replace(' ','')
+    application=invitation_application(text)
     kind={'1':'patent','2':'utility_solution','3':'industrial_design'}.get(application[:1])
     if not kind:raise InvitationError('Chưa đọc được loại đơn và số đơn từ PDF.')
     notice=span(text,r'(?:So|No\.?)\s*:\s*(\d+\s*/\s*SHTT\s*-\s*(?:KDCN|SC))').replace(' ','')
@@ -69,6 +76,7 @@ def parse_pdf(path):
       'filing_date':span(text,r'Ngay nop don\s*:\s*(\d{1,2}/\d{1,2}/\d{4})'),
       'applicant_name':span(text,r'(?:Nguoi nop don|Applicant)\s*(?:\([^)]*\))?\s*:\s*(.*?)(?=\n\s*(?:Dia chi|Address)\s*:)'),
       'applicant_address':span(text,r'\n(?:Dia chi|Address)\s*:\s*(.*?)(?=\n(?:Dai dien cua nguoi nop don|Invention title|Design title))'),
+      'representative_en':span(text,r'(?:Dai dien cua nguoi nop don|Representative)\s*:\s*(.*?)(?=\n\s*(?:Ten sang che|Ten giai phap huu ich|Invention title|Title|Ten kieu dang cong nghiep|Design title)\s*:)'),
       'title_vn':title if not english else '', 'title_en':title if english else TITLE_GLOSSARY.get(fold_text(title).upper(),''),
       'priority_date':span(text,r'Ngay uu tien\s*(?:\([^)]*\))?\s*:\s*(\d{1,2}/\d{1,2}/\d{4})'),
       'priority_no':span(text,r'So don uu tien\s*:\s*(\S+)'), 'priority_country':span(text,r'Nuoc uu tien\s*:\s*(\S+)'),
@@ -142,6 +150,7 @@ def generate_documents(data,source_pdf,output_dir):
     values['report_applicant_name']=re.sub(r'\s*\([A-Z]{2}\)\s*$','',compact(data['applicant_name']))
     is_design=data['application_kind']=='industrial_design'
     for key in ('notification_date','filing_date','deadline_date','report_date'):values[key+'_long']=long_date(data[key],not is_design)
+    for key in ('notification_date','filing_date'):values[key+'_notice']=long_date(data[key])
     for key in (*fee_keys(data),'total_fee'):values[key+'_formatted']=f"{int(data[key]):,} VND"
     for key in ('deadline_months','embodiments'):values[key+'_padded']=str(data[key]).zfill(2)
     for key,label in [('telephone','Tel'),('facsimile','Fax'),('email','Email')]:
@@ -175,6 +184,25 @@ def generate_documents(data,source_pdf,output_dir):
             if not is_design and template==notice_template and not int(data['extra_independent_claim_fee']):
                 row=next((r for r in doc.iter('{'+W+'}tr') if '{{extra_independent_claim_fee_formatted}}' in ''.join(p_text(p) for p in r.iter('{'+W+'}p'))),None)
                 if row is not None:row.getparent().remove(row)
+            if not is_design and template==notice_template and data.get('source_signoff_page')!=2:
+                body=doc.find('{'+W+'}body')
+                fee_table=next(table for table in body.iter('{'+W+'}tbl') if '{{total_fee_formatted}}' in ''.join(p_text(p) for p in table.iter('{'+W+'}p')))
+                for spacing in fee_table.xpath('.//w:pPr/w:spacing',namespaces=NS):
+                    spacing.set('{'+W+'}before','60')
+                signature=False
+                for paragraph in list(body):
+                    if paragraph.tag!='{'+W+'}p':continue
+                    if paragraph.xpath('.//w:txbxContent',namespaces=NS) or 'P.P THE DIRECTOR' in p_text(paragraph):signature=True
+                    if not signature:continue
+                    if not p_text(paragraph).strip() and not paragraph.xpath('.//w:pict|.//w:drawing',namespaces=NS):
+                        body.remove(paragraph)
+                        continue
+                    # Keep the remaining sign-off together after removing
+                    # the blank paragraphs from the legacy DOC template.
+                    if '{{signatory_en}}' not in p_text(paragraph):
+                        props=paragraph.find('{'+W+'}pPr')
+                        if props is None:props=E.Element('{'+W+'}pPr');paragraph.insert(0,props)
+                        if props.find('{'+W+'}keepNext') is None:E.SubElement(props,'{'+W+'}keepNext')
             optional=['recipient_address_line1','recipient_address_line2','recipient_address_line3','recipient_telephone_line','recipient_facsimile_line','recipient_email_line','recipient_attention_line','debit_paragraph','debit_enclosure']
             for p in list(doc.iter('{'+W+'}p')):
                 if any(p_text(p).strip()=='{{'+k+'}}' and not values.get(k) for k in optional):p.getparent().remove(p)
