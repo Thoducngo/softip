@@ -112,6 +112,8 @@
     if (['folder','export'].includes(kind) &&
         /not a directory|directory name is invalid|winerror\s*(267|3|183)\b|cannot find the path|không tìm thấy đường dẫn/i.test(raw))
       return ['folder_path', 'Đường dẫn thư mục chưa dùng được. Anh chọn một thư mục kết quả hợp lệ.'];
+    if (kind === 'export' && /hình minh họa|ảnh minh họa/i.test(raw))
+      return ['figure', 'Chưa lấy được hình minh họa từ PDF. Anh chọn ảnh PNG/JPG tại mục Ảnh minh họa tiếng Anh rồi xuất lại.'];
     if (kind === 'export' && /thiếu|bắt buộc|cần nhập|chưa nhập|chưa điền|required|missing/i.test(raw))
       return ['required', 'Còn thiếu dữ liệu bắt buộc. Anh kiểm tra các trường trong hồ sơ rồi xuất lại.'];
     if (kind === 'parse' || kind === 'preview') {

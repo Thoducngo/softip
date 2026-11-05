@@ -906,7 +906,7 @@ def extract_design_image(pdf_path: str | os.PathLike[str], output_size=(486, 433
         raise PublicationError(f"Không lấy được phần hình kiểu dáng: {exc}") from exc
 
 
-def extract_patent_figure(pdf_path: str | os.PathLike[str], output_size=(616, 772)) -> bytes:
+def extract_patent_figure(pdf_path: str | os.PathLike[str], output_size=(616, 772)) -> bytes | None:
     pdf_path = str(Path(pdf_path).resolve())
     try:
         with pdfplumber.open(pdf_path) as pdf:
@@ -919,9 +919,20 @@ def extract_patent_figure(pdf_path: str | os.PathLike[str], output_size=(616, 77
                 and image.get("width", 0) * image.get("height", 0) < pdf.pages[0].width * pdf.pages[0].height * 0.8
             ]
             if not images:
-                raise PublicationError(
-                    "Chưa tách được hình minh họa khỏi PDF. Anh chọn ảnh ở ô Ảnh minh họa tiếng Anh trước khi xuất Word."
-                )
+                # A text-only extract may have a horizontal gazette rule.
+                # Other graphics or a caption require explicit image handling,
+                # so an unreadable illustration is never treated as absent.
+                for page in pdf.pages:
+                    has_graphics = (page.images or page.curves or page.rects or any(
+                        abs(line['y1'] - line['y0']) > 1 or line['width'] < page.width * .5
+                        for line in page.lines
+                    ))
+                    has_caption = re.search(r'(?im)^\s*(?:fig(?:ure)?\.?|hinh)\s*\d+', fold_text(page.extract_text() or ''))
+                    if has_graphics or has_caption:
+                        raise PublicationError(
+                            "Chưa tách được hình minh họa khỏi PDF. Anh chọn ảnh ở ô Ảnh minh họa tiếng Anh trước khi xuất Word."
+                        )
+                return None
             source = max(images, key=lambda item: item.get("width", 0) * item.get("height", 0))
             page = pdf.pages[0]
             x0 = float(source.get("x0", 0))
@@ -1267,18 +1278,32 @@ def _source_gazette_page(pdf_path: str) -> str:
     return ''
 
 
-def _align_publication_to_source(output: Path, source_pdf: str) -> None:
+def _align_publication_to_source(output: Path, source_pdf: str, *, has_figure: bool = True) -> None:
     """Keep translated values editable while removing the template's blue grid."""
     w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-    ns={'w':w};tag=lambda name:'{'+w+'}'+name
+    ns={'w':w,'a':'http://schemas.openxmlformats.org/drawingml/2006/main',
+        'r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships'};tag=lambda name:'{'+w+'}'+name
     page_number=_source_gazette_page(source_pdf)
     temporary=output.with_name(output.name+'.layout.tmp')
     try:
         with zipfile.ZipFile(output) as source,zipfile.ZipFile(temporary,'w') as target:
+            figure_id = None
+            relationships = None
+            if not has_figure:
+                relationships = etree.fromstring(source.read('word/_rels/document.xml.rels'))
+                figure_rel = next((rel for rel in relationships if rel.get('Target') == 'media/image1.png'), None)
+                if figure_rel is None:raise PublicationError('Mẫu công báo thiếu vị trí ảnh minh họa dự kiến.')
+                figure_id = figure_rel.get('Id')
+                relationships.remove(figure_rel)
             for info in source.infolist():
+                if not has_figure and info.filename == 'word/media/image1.png':continue
                 payload=source.read(info)
                 if info.filename=='word/document.xml':
                     root=etree.fromstring(payload)
+                    if not has_figure:
+                        for image in root.xpath('//a:blip[@r:embed=$rid]',namespaces=ns,rid=figure_id):
+                            drawing=next(image.iterancestors(tag('drawing')))
+                            drawing.getparent().remove(drawing)
                     table=root.find('w:body/w:tbl',ns)
                     if table is None:raise PublicationError('Không tìm thấy bảng công báo trong mẫu Word.')
                     first=table.find('w:tr',ns)
@@ -1314,6 +1339,9 @@ def _align_publication_to_source(output: Path, source_pdf: str) -> None:
                                         ('textDirection','bidi','rtlGutter','docGrid','printerSettings','sectPrChange')),None)
                         section.insert(section.index(following) if following is not None else len(section),title_page)
                     payload=etree.tostring(root,encoding='UTF-8',xml_declaration=True,standalone=True)
+                    if not has_figure:payload=_trim_empty_tail(payload)
+                elif info.filename=='word/_rels/document.xml.rels' and relationships is not None:
+                    payload=etree.tostring(relationships,encoding='UTF-8',xml_declaration=True,standalone=True)
                 elif info.filename=='word/footer1.xml':
                     footer=etree.fromstring(payload);nodes=footer.xpath('//w:t',namespaces=ns)
                     for index,node in enumerate(nodes):node.text=page_number if index==0 else ''
@@ -1459,7 +1487,7 @@ def _generate_patent_documents(
             85: "",
             86: "",
             87: "",
-            88: data.figure_caption,
+            88: data.figure_caption if figure_image is not None else '',
         }
     )
     footer = f"Prepared by {data.prepared_by}     -      Date: {data.report_date}"
@@ -1470,7 +1498,7 @@ def _generate_patent_documents(
             "word/document.xml": en_replacements,
             "word/footer1.xml": {0: footer, 1: "", 2: "", 3: "", 4: ""},
         },
-        {"word/media/image1.png": figure_image},
+        {"word/media/image1.png": figure_image} if figure_image is not None else {},
         {
             "word/document.xml": {
                 20,
@@ -1500,7 +1528,7 @@ def _generate_patent_documents(
         },
         trim_empty_tail=True,
     )
-    _align_publication_to_source(en_output, data.source_pdf)
+    _align_publication_to_source(en_output, data.source_pdf, has_figure=figure_image is not None)
     _generate_report(data, report_template, report_output, gazette_report)
     return en_output, report_output
 

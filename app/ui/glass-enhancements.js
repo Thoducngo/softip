@@ -93,7 +93,7 @@
   const fold=()=>{if(!dataPanel)return;for(const el of folded)el.removeAttribute('data-glass-empty-hidden');folded=[];showAll=false;
     const candidates=[...dataPanel.querySelectorAll('.field,[class*="span-"],.flag,.author')];
       for(const node of candidates){if(node.closest('.grant-annex,.publication-design-images')||node===tools||node.contains(tools)||node.closest('.glass-internal-flags'))continue;const fields=controls(node);if(!fields.length)continue;
-      if(fields.some(el=>['application_type','grant_type','publication_type','glassDesignKind','layout','recipient_profile','title_en'].includes(el.id)))continue;
+      if(fields.some(el=>['application_type','grant_type','publication_type','glassDesignKind','layout','recipient_profile','title_en','abstract_en'].includes(el.id)))continue;
       if(fields.some(el=>el.type==='file'||el.id.startsWith('recipient_')))continue;
       if(!fields.some(nonempty)&&!node.querySelector('button'))folded.push(node);
     }
