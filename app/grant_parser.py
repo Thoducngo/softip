@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from datetime import datetime
-from pdf_reader import PdfPage, clean_text, fold_text, IPC_PATTERN, normalize_ipc, normalize_wo
+from pdf_reader import PdfPage, clean_text, fold_text, IPC_PATTERN, normalize_ipc, normalize_wo, _row_text
 
 
 LABELS = {
@@ -27,6 +27,21 @@ REVIEWED_TITLES = [
     'MÁY LỌC KHÔNG KHÍ SỬ DỤNG KẾT CẤU NÀY',
 ]
 MARKER = re.compile(r'\((11|12|19|21|22|24|28|30|43|45|51|54|62|67|71|72|73|74|85|86|87)\)')
+INID_LABELS = {
+    '11': r'SO BANG|PATENT NO',
+    '21': r'SO DON\s*:|APPLICATION (?:NO|NUMBER)',
+    '22': r'NGAY NOP DON|FILING DATE',
+    '30': r'DON UU TIEN|PRIORITY',
+    '43': r'NGAY CONG BO DON|APPLICATION PUBLICATION',
+    '45': r'NGAY CONG BO VAN BANG|PATENT PUBLICATION',
+    '62': r'SO DON GOC CUA DON TACH',
+    '67': r'SO DON GOC CUA DON CHUYEN DOI',
+    '71': r'CHU BANG|NGUOI NOP DON|PATENT OWNER',
+    '73': r'CHU BANG|PATENT OWNER',
+    '85': r'NGAY VAO GIAI DOAN QUOC GIA|NATIONAL PHASE',
+    '86': r'SO DON PCT|PCT APPLICATION',
+    '87': r'SO CONG BO (?:DON )?PCT|PCT PUBLICATION',
+}
 
 
 def compact(text):
@@ -54,15 +69,46 @@ def after_label(text):
     return '\n'.join(lines).strip().lstrip('© ').strip()
 
 
-def field_blocks(page):
+def _field_blocks(text):
     # Native PDF text and OCR are both line-preserving. Separating INID (24)
     # from (11) also handles two fields printed side-by-side on the same row.
-    text = clean_text(page.text)
+    text = clean_text(text)
     markers = list(MARKER.finditer(text))
     blocks = {}
     for index, marker in enumerate(markers):
         end = markers[index+1].start() if index+1 < len(markers) else len(text)
         blocks[marker[1]] = text[marker.end():end].strip()
+    return blocks
+
+
+def _has_inid_label(code, value):
+    return re.match(INID_LABELS[code], compact(fold_text(value)), re.I) is not None
+
+
+def detached_inid_codes(text, blocks=None):
+    """Detect code-only OCR lines that were separated from their printed row."""
+    if blocks is None:
+        blocks = _field_blocks(text)
+    standalone = re.findall(r'(?m)^[ \t]*\((\d{2})\)[ \t]*$', text)
+    return {code for code in standalone if code in INID_LABELS
+            and not _has_inid_label(code, blocks.get(code, ''))}
+
+
+def field_blocks(page):
+    blocks = _field_blocks(page.text)
+    if not page.method.startswith('ocr'):
+        return blocks
+    detached = detached_inid_codes(page.text, blocks)
+    if not detached:
+        return blocks
+    # A second render can group the code with its label. If it does not, try
+    # the original coordinates. Never replace a correctly grouped section.
+    alternatives = [_field_blocks(page.ocr_layout_text)]
+    if page.words:
+        alternatives.append(_field_blocks(_row_text(page.words)))
+    for code in detached:
+        blocks[code] = next((candidate[code] for candidate in alternatives
+                             if _has_inid_label(code, candidate.get(code, ''))), '')
     return blocks
 
 
@@ -184,7 +230,7 @@ def parse_pages(pages: list[PdfPage], source_pdf='', reader_warnings=()) -> dict
     cover_owner, cover_address = owner_parts(cover_block(cover,r'Chu Bang doc quyen\s*:',r'So don\s*:'))
     if owner.count('(') != owner.count(')') and cover_owner and cover_owner.count('(') == cover_owner.count(')'):
         warn('owner_name', f'Tên chủ bằng ở trang 2 bị lỗi dấu ngoặc ({owner}); đang dùng trang 1, anh kiểm tra lại.')
-        owner = cover_owner
+        owner, address = cover_owner, cover_address
     choose('owner_name',owner,cover_owner)
     choose('owner_address',address,cover_address)
     data['inventors'], data['inventor_addresses'] = inventor_parts(blocks.get('72',''))
@@ -225,7 +271,7 @@ def parse_pages(pages: list[PdfPage], source_pdf='', reader_warnings=()) -> dict
     data['pct_application_no'] = find(r'\b(PCT\s*/\s*[A-Z]{2}\s*\d{4}\s*/\s*\d{4,8})\b', blocks.get('86',''))
     data['pct_application_no'] = re.sub(r'\s+', '', data['pct_application_no'])
     data['pct_filing_date'] = date_value(blocks.get('86',''))
-    wo = find(r'\b(WO\s*\d{4}\s*/\s*\d{4,8})\b', blocks.get('87',''))
+    wo = find(r'\b(WO\s*/?\s*\d{4}\s*/\s*\d{4,8})\b', blocks.get('87',''))
     data['pct_publication_no'] = normalize_wo(wo) if wo else ''
     data['pct_publication_date'] = date_value(blocks.get('87',''))
     for field in ('patent_no','application_no','grant_date_numeric','filing_date_numeric','title_vn','owner_name','inventors'):

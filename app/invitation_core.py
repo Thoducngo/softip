@@ -67,6 +67,8 @@ def parse_pdf(path):
     if not kind:raise InvitationError('Chưa đọc được loại đơn và số đơn từ PDF.')
     notice=span(text,r'(?:So|No\.?)\s*:\s*(\d+\s*/\s*SHTT\s*-\s*(?:KDCN|SC))').replace(' ','')
     if notice and (re.search(r'(?:KDCN|SC)\s*\.\s*IP\b',folded[:600],re.I) or re.search(r'^[ \t]*IP[ \t]*$',folded[:600],re.M)):notice+='.IP'
+    if notice and not notice.endswith('.IP') and pages[0].method.startswith('ocr'):
+        warnings.append('Anh kiểm tra ký hiệu cuối số thông báo trên PDF gốc. OCR có thể chưa đọc được phần chữ in nhỏ.')
     stamp=re.search(r'ngay\s+(\d{1,2})\s+thang\s+(\d{1,2})\s+nam\s+(\d{4})',folded,re.I)
     notification_date=numeric('/'.join(stamp.groups())) if stamp else ''
     if english:notification_date=source_date(span(text,r'Hanoi,\s*([^\n]+)'))

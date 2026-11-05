@@ -1,0 +1,83 @@
+"""Scan regressions, including an optional local corpus kept outside Git."""
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'app'))
+from design_filing_core import parse_pdf as read_design_filing
+from filing_core import parse_filing_pdf
+from grant_parser import parse_pages
+from granting_core import parse_grant_pdf
+from invitation_core import parse_pdf as read_invitation
+from pdf_reader import PdfPage, read_pdf_pages
+
+
+class ScanOcrTests(unittest.TestCase):
+    def source(self, name):
+        path = ROOT / 'qa' / 'scan_ocr' / 'input' / (name + '.pdf')
+        if not path.is_file():
+            self.skipTest('Local rasterized QA corpus is not available')
+        return path
+
+    def test_patent_filing_title_and_applicant_come_from_the_scan(self):
+        data = parse_filing_pdf(self.source('filing'))
+        self.assertEqual(data.application_no, '1-2026-03056')
+        self.assertEqual(data.filing_date, '15 April 2026')
+        self.assertEqual(data.title_vn, 'THIẾT BỊ BẢO VỆ GIÀY DÉP')
+        self.assertEqual(data.applicant_name, 'One Stop Shoes & Uniforms (M) Sdn. Bhd.')
+
+    def test_design_filing_ocr_does_not_depend_on_reading_the_circled_numbers(self):
+        data = read_design_filing(self.source('design-filing'))
+        self.assertEqual(data['application_no'], '3-2026-00428')
+        self.assertEqual(data['filing_date'], '24/02/2026')
+        self.assertEqual(data['title_vn'], 'DỤNG CỤ VIẾT')
+        self.assertEqual(data['locarno'], '19-06')
+        self.assertEqual(data['applicants'][0]['name'], 'KOKUYO CO., LTD.')
+        self.assertEqual(data['authors'][0]['name'], 'Tomohiro KAWASAKI')
+
+    def test_scan_invitation_is_classified_and_fees_are_extracted(self):
+        data = read_invitation(self.source('invitation'))
+        self.assertEqual(data['application_no'], '1-2024-00221')
+        self.assertEqual(data['filing_date'], '20/06/2022')
+        self.assertEqual(data['notification_date'], '22/08/2026')
+        self.assertEqual(data['total_fee'], '650000')
+        self.assertEqual(data['grant_fee'], '60000')
+
+    def test_scan_uses_bundled_vietnamese_and_keeps_page_coordinates(self):
+        pages, warnings = read_pdf_pages(self.source('utility'), 'filing')
+        page = pages[0]
+        self.assertEqual(page.method, 'ocr-vie')
+        self.assertFalse(any('Windows chưa có' in warning for warning in warnings))
+        number = next(word for word in page.words if word['text'] == '2-2026-00528')
+        self.assertGreater(number['x0'], page.width * .5)
+        self.assertLess(number['bottom'], page.height * .25)
+
+    def test_real_grant_recovers_address_and_fields_after_detached_inid_codes(self):
+        path = ROOT / 'qa/scan_ocr/61864-source.pdf'
+        if not path.is_file():
+            self.skipTest('Original grant PDF is kept outside Git')
+        data = parse_grant_pdf(path)
+        self.assertEqual(data.patent_no, '61864')
+        self.assertEqual(data.owner_name, 'DAIKIN RESEARCH & DEVELOPMENT MALAYSIA SDN. BHD. (MY)')
+        self.assertEqual(data.owner_address,
+                         'Jalan BRP 8/2, Persiaran Bukit Rahman Putra 3, PO BOX 79 Sungai Buloh Selangor, 47000 Malaysia')
+        self.assertEqual(data.inventors, ['TAN, Kok Yeong (MY)', 'TENG, Her Mei (MY)'])
+        self.assertTrue(all(address.startswith('c/o Daikin Research') and address.endswith('47000 Malaysia')
+                            for address in data.inventor_addresses))
+        self.assertEqual(data.national_phase_date, '19/12/2023')
+        self.assertEqual(data.pct_application_no, 'PCT/MY2022/050051')
+        self.assertEqual(data.pct_publication_no, 'WO/2022/271006')
+        self.assertEqual(data.pct_publication_date, '29/12/2022')
+        self.assertEqual(data.priority_no, 'PI2021003519')
+        self.assertEqual(data.application_publication_date, '03/02/2025')
+        self.assertEqual(data.patent_publication_date, '15/10/2026')
+        self.assertEqual(data.ipc_edition, '2023.01')
+
+    def test_invalid_owner_block_cannot_supply_an_address_for_the_cover_owner(self):
+        cover = PdfPage('Chủ Bằng độc quyền: EXAMPLE CORP. (JP)\n1 Example Road\nSố đơn: 1-2026-12345',
+                        [], 600, 840, 'ocr-vie')
+        details = PdfPage('(73)\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM (VN\n'
+                          'CỤC SỞ HỮU TRÍ TUỆ\n(72) Danh sách tác giả: 1. TEST NAME (JP)',
+                          [], 600, 840, 'ocr-vie')
+        self.assertEqual(parse_pages([cover, details])['owner_address'], '1 Example Road')

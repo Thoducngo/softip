@@ -2,18 +2,21 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import unicodedata
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pdfplumber
 import pypdfium2 as pdfium
 from pdfminer.pdfdocument import PDFPasswordIncorrect
+from PIL import Image, ImageOps
 
 
 class PdfReadError(RuntimeError):
@@ -44,6 +47,7 @@ class PdfPage:
     height: float
     method: str = "text"
     tables: list = field(default_factory=list)
+    ocr_layout_text: str = ""
 
 
 IPC_PATTERN = r"\b([A-H])([0-9OIl]{2})([A-Z])\s*(\d+)\s*/\s*(\d+)\b"
@@ -78,6 +82,12 @@ def _quality(text: str, kind: str) -> float:
         anchors += sum(label in plain for label in ("TEN SANG CHE", "NGUOI NOP DON", "TAC GIA", "TEN DAY DU", "DIA CHI", "TO KHAI", "PHI NOP DON"))
     if kind == "granting":
         anchors += sum(label in plain for label in ("TEN SANG CHE", "CHU BANG", "SO DON", "NGAY NOP DON", "QUYET DINH", "BANG DOC QUYEN"))
+    if kind == "design_filing":
+        anchors += sum(label in plain for label in ("DAU NHAN DON", "TEN KIEU DANG CONG NGHIEP",
+                                                   "NGUOI NOP DON", "TAC GIA", "QUYEN UU TIEN"))
+    if kind == "invitation":
+        anchors += sum(label in plain for label in ("SO DON", "NGAY NOP DON", "NGUOI NOP DON",
+                                                   "CAC KHOAN PHI", "TONG SO", "APPLICATION NO", "TOTAL FEE"))
     return min(letters, 1500) / 150 + anchors * 8 - corruption * 8
 
 
@@ -119,41 +129,67 @@ def _ocr_image(image_path: Path) -> dict:
         raise PdfReadError("OCR không trả về dữ liệu hợp lệ.") from exc
 
 
-def _ocr_page(pdf, index: int, folder: Path, kind: str) -> tuple[PdfPage, str]:
-    page = pdf[index]
-    bitmap = None
-    try:
+def _render_ocr_page(pdf, index: int, kind: str):
+    """Render at about 300 DPI while bounding the bitmap for oversized sheets."""
+    with closing(pdf[index]) as page:
         width, height = page.get_size()
-        scale = min(4.0, 3500 / max(width, height)) if kind == 'publication' else min(3.0, 2500 / max(width, height))
-        bitmap = page.render(scale=scale)
-        original = bitmap.to_pil().convert("RGB")
-    finally:
-        if bitmap is not None:
-            bitmap.close()
-        page.close()
-    if kind == 'publication':
-        image_path = folder / f'publication-{index + 1}.png'
-        original.save(image_path)
+        dpi, longest_edge = (288, 3500) if kind == 'publication' else (300, 4200)
+        scale = min(dpi / 72, longest_edge / max(width, height), math.sqrt(12_000_000 / (width * height)))
+        with closing(page.render(scale=scale)) as bitmap:
+            return bitmap.to_pil().convert("RGB"), width, height, max(1, round(scale * 72))
+
+
+def _read_bundled_page(image, width, height, dpi, index, folder, kind) -> PdfPage | None:
+    primary = image if kind == 'publication' else ImageOps.grayscale(image)
+    image_path = folder / f'ocr-{index + 1}.png'
+    best = None
+    for enhanced in (False, True):
+        variant = ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=.3) if enhanced else primary
+        metadata = {} if kind == 'publication' and not enhanced else {'dpi': (dpi, dpi)}
+        variant.save(image_path, **metadata)
         try:
             payload = _ocr_bundled_image(image_path)
-            if abs(float(payload.get('rotation', 0))) < .01 and _quality(payload['text'], kind) >= 20:
-                sx, sy = width / original.width, height / original.height
-                words = [{**word, 'x0':word['x0'] * sx, 'x1':word['x1'] * sx,
-                          'top':word['top'] * sy, 'bottom':word['bottom'] * sy}
-                         for word in payload['words']]
-                text = payload['text']
-                for word in words:
-                    # Keep footer coordinates for layout/figure checks, but do
-                    # not merge an OCR-misread page number into the abstract.
-                    if (word['top'] > height*.94
-                            and width*.25 < (word['x0']+word['x1'])/2 < width*.75
-                            and re.fullmatch(r'(?=[0-9OQIl]*[0-9])[0-9OQIl]{1,6}', word['text'])):
-                        text = re.sub(r'(?:^|\n)\s*'+re.escape(word['text'])+r'\s*\Z', '', text)
-                return PdfPage(clean_text(text), words, width, height, 'ocr-vie'), 'vi'
         except PdfReadError:
-            # Retain the existing Windows/orientation fallback if the bundled
-            # recognizer is unavailable or cannot read this page.
-            pass
+            break
+        # OCR positions refer to the rotated image after deskew. Use the
+        # Windows fallback if a substantial rotation would misplace fields.
+        if abs(float(payload.get('rotation', 0))) >= .01:
+            continue
+        text = clean_text(payload['text'])
+        score = _quality(text, kind)
+        confidence = float(payload.get('confidence', 0))
+        if not text or not payload['words']:
+            continue
+        if kind == 'publication' and score < 20:
+            continue
+        if best is None or (score, confidence) > best[0]:
+            best = (score, confidence), payload
+        if confidence >= 80:
+            break
+    if best is None or best[0][1] < 65:
+        return None
+    _, payload = best
+    sx, sy = width / image.width, height / image.height
+    words = [{**word, 'text':clean_text(word['text']), 'x0':word['x0'] * sx, 'x1':word['x1'] * sx,
+              'top':word['top'] * sy, 'bottom':word['bottom'] * sy} for word in payload['words']]
+    text = payload['text']
+    if kind == 'publication':
+        for word in words:
+            # Keep footer positions available to the figure check.
+            if (word['top'] > height*.94
+                    and width*.25 < (word['x0']+word['x1'])/2 < width*.75
+                    and re.fullmatch(r'(?=[0-9OQIl]*[0-9])[0-9OQIl]{1,6}', word['text'])):
+                text = re.sub(r'(?:^|\n)\s*'+re.escape(word['text'])+r'\s*\Z', '', text)
+    return PdfPage(clean_text(text), words, width, height, 'ocr-vie')
+
+
+def _ocr_page(pdf, index: int, folder: Path, kind: str) -> tuple[PdfPage, str]:
+    original, width, height, dpi = _render_ocr_page(pdf, index, kind)
+    bundled = _read_bundled_page(original, width, height, dpi, index, folder, kind)
+    if bundled is not None:
+        return bundled, 'vi'
+    # Keep the existing Windows OCR path as a fallback with its own size cap.
+    original.thumbnail((2500, 2500), Image.Resampling.LANCZOS)
     best = None
     # Only retry orientation if the first recognition does not contain useful labels.
     for angle in (0, 90, 270, 180):

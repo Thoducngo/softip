@@ -131,12 +131,26 @@ def parse_pdf(path):
         titleblock=between(p1,r'TEN KIEU DANG CONG NGHIEP[^\n]*\n',r'LINH VUC SU DUNG')
         data['locarno']='; '.join(re.findall(r'\b\d{2}-\d{2}\b',titleblock))
         data['title_vn']=compact(re.sub(r'\b\d{2}-\d{2}\b','',titleblock))
-    if not data['field_vn']:data['field_vn']=compact(between(p1,r'LINH VUC SU DUNG KIEU DANG CONG NGHIEP',r'\n\s*2\s+NGUOI NOP DON'))
+    # OCR commonly reads a circled section number as punctuation. The exact
+    # heading still provides a boundary, without matching mentions in prose.
+    def heading(number, label):
+        if not pages[0].method.startswith('ocr'):
+            return rf'\n\s*{number}\s+{label}'
+        return rf'\n[ \t]*(?:[^\w\n]*[{number}G]?[^\w\n]*){label}\b'
+
+    applicant_heading = heading(2, 'NGUOI NOP DON')
+    agent_heading = heading(3, 'DAI DIEN')
+    author_heading = heading(4, 'TAC GIA')
+    priority_heading = heading(5, 'YEU CAU')
+    if pages[0].method.startswith('ocr'):
+        applicant_heading += r'[ \t]*(?=\n|$)'
+        author_heading += r'[ \t]*(?=\n|$)'
+    if not data['field_vn']:data['field_vn']=compact(between(p1,r'LINH VUC SU DUNG KIEU DANG CONG NGHIEP',applicant_heading))
     data['title_en']=TITLE_GLOSSARY.get(fold_text(data['title_vn']).upper(),'')
     data['field_en']=FIELD_GLOSSARY.get(fold_text(data['field_vn']).upper(),'')
-    applicantblock=between(p1,r'\n\s*2\s+NGUOI NOP DON',r'\n\s*3\s+DAI DIEN')
-    authorblock=between(p1,r'\n\s*4\s+TAC GIA',r'\n\s*5\s+YEU CAU')
-    representative=between(p1,r'\n\s*3\s+DAI DIEN[^\n]*',r'\n\s*4\s+TAC GIA')
+    applicantblock=between(p1,applicant_heading,agent_heading)
+    authorblock=between(p1,author_heading,priority_heading)
+    representative=between(p1,agent_heading+r'[^\n]*',author_heading)
     data['applicants']=people(applicantblock)
     data['authors']=people(authorblock,True)
     for page in pages[1:]:

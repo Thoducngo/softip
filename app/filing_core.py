@@ -395,7 +395,8 @@ def _title_and_ipc(page_text: str, page: PdfPage | None = None) -> tuple[str, st
         if stop:
             line = line[:stop.start()]
         line = re.sub(ipc_pattern, "", line, flags=re.I).strip(" :;,.()")
-        if line and not re.fullmatch(r"[\d\s.()]+|IPC", line, re.I):
+        # A circled form section number may appear as a lone @ in OCR.
+        if line and not re.fullmatch(r"[\d\s.()@]+|IPC", line, re.I):
             title_lines.append(line)
     ipc_codes = [normalize_ipc(match.group()) for match in re.finditer(ipc_pattern, page_text)]
     return _clean_line(" ".join(title_lines)), "; ".join(dict.fromkeys(ipc_codes))

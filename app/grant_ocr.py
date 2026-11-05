@@ -10,7 +10,7 @@ import sys
 import tempfile
 import pypdfium2 as pdfium
 from PIL import ImageOps
-from pdf_reader import PdfPage, PdfReadError, clean_text, read_pdf_pages
+from pdf_reader import PdfPage, PdfReadError, _ocr_bundled_image, _render_ocr_page, clean_text, read_pdf_pages
 
 
 def _recover_title(document, result, size, runtime, folder):
@@ -138,6 +138,7 @@ def read_grant_pages(source: Path) -> tuple[list[PdfPage], list[str]]:
     if not node.exists():
         raise PdfReadError('Không tìm thấy bộ OCR tiếng Việt đi kèm SoftIP.')
     document = pdfium.PdfDocument(str(source))
+    layout_text = ''
     try:
         if len(document) < 2:
             raise PdfReadError('PDF cấp bằng cần có đủ trang 1 và trang 2.')
@@ -165,6 +166,18 @@ def read_grant_pages(source: Path) -> tuple[list[PdfPage], list[str]]:
             if result.returncode:
                 raise PdfReadError('Bộ OCR tiếng Việt chưa đọc được PDF này; vui lòng dùng bản scan rõ hơn.')
             recognized = json.loads(result.stdout)
+            from grant_parser import detached_inid_codes
+            if detached_inid_codes(clean_text(recognized[1]['text'])):
+                try:
+                    image, _, _, dpi = _render_ocr_page(document, 1, 'granting')
+                    alternate = Path(folder) / 'grant-layout-300.png'
+                    ImageOps.grayscale(image).save(alternate, dpi=(dpi, dpi))
+                    retry = _ocr_bundled_image(alternate)
+                    if retry.get('confidence', 0) >= 65:
+                        layout_text = clean_text(retry['text'])
+                except (OSError, ValueError, PdfReadError, pdfium.PdfiumError):
+                    # The original OCR and its coordinates remain usable.
+                    pass
             try:
                 _recover_title(document, recognized[1], dimensions[1], runtime, folder)
             except (OSError, ValueError, subprocess.TimeoutExpired):
@@ -182,6 +195,8 @@ def read_grant_pages(source: Path) -> tuple[list[PdfPage], list[str]]:
         words = [{**word, 'x0':word['x0'] * width/pxwidth, 'x1':word['x1'] * width/pxwidth,
                   'top':word['top'] * height/pxheight, 'bottom':word['bottom'] * height/pxheight} for word in result['words']]
         page = PdfPage(clean_text(result['text']), words, width, height, 'ocr-vie')
+        if index == 1:
+            page.ocr_layout_text = layout_text
         if len(pages) > index and pdf_reader._quality(pages[index].text, 'granting') >= 25:
             page = pages[index]
         output.append(page)
