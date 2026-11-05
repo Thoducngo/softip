@@ -124,13 +124,36 @@ def _ocr_page(pdf, index: int, folder: Path, kind: str) -> tuple[PdfPage, str]:
     bitmap = None
     try:
         width, height = page.get_size()
-        scale = min(3.0, 2500 / max(width, height))
+        scale = min(4.0, 3500 / max(width, height)) if kind == 'publication' else min(3.0, 2500 / max(width, height))
         bitmap = page.render(scale=scale)
         original = bitmap.to_pil().convert("RGB")
     finally:
         if bitmap is not None:
             bitmap.close()
         page.close()
+    if kind == 'publication':
+        image_path = folder / f'publication-{index + 1}.png'
+        original.save(image_path)
+        try:
+            payload = _ocr_bundled_image(image_path)
+            if abs(float(payload.get('rotation', 0))) < .01 and _quality(payload['text'], kind) >= 20:
+                sx, sy = width / original.width, height / original.height
+                words = [{**word, 'x0':word['x0'] * sx, 'x1':word['x1'] * sx,
+                          'top':word['top'] * sy, 'bottom':word['bottom'] * sy}
+                         for word in payload['words']]
+                text = payload['text']
+                for word in words:
+                    # Keep footer coordinates for layout/figure checks, but do
+                    # not merge an OCR-misread page number into the abstract.
+                    if (word['top'] > height*.94
+                            and width*.25 < (word['x0']+word['x1'])/2 < width*.75
+                            and re.fullmatch(r'(?=[0-9OQIl]*[0-9])[0-9OQIl]{1,6}', word['text'])):
+                        text = re.sub(r'(?:^|\n)\s*'+re.escape(word['text'])+r'\s*\Z', '', text)
+                return PdfPage(clean_text(text), words, width, height, 'ocr-vie'), 'vi'
+        except PdfReadError:
+            # Retain the existing Windows/orientation fallback if the bundled
+            # recognizer is unavailable or cannot read this page.
+            pass
     best = None
     # Only retry orientation if the first recognition does not contain useful labels.
     for angle in (0, 90, 270, 180):
@@ -155,6 +178,25 @@ def _ocr_page(pdf, index: int, folder: Path, kind: str) -> tuple[PdfPage, str]:
                           "x1": (word["x"] + word["width"]) * sx, "top": word["y"] * sy,
                           "bottom": (word["y"] + word["height"]) * sy, "line_id": line_id})
     return PdfPage(_row_text(words), words, width, height, "ocr"), payload.get("language", "")
+
+
+def _ocr_bundled_image(image_path: Path, *, digits_only: bool = False) -> dict:
+    """Use the same offline Vietnamese/English OCR runtime as Granting."""
+    runtime = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent)) / 'ocr_runtime'
+    command = [str(runtime / 'node.exe'), str(runtime / 'recognize.cjs')]
+    if digits_only:command.append('--digits')
+    command.append(str(image_path))
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8',
+                                errors='replace', timeout=150,
+                                creationflags=0x08000000 if os.name == 'nt' else 0)
+        if result.returncode:raise PdfReadError('Bộ OCR cục bộ chưa đọc được ảnh này.')
+        payload = json.loads(result.stdout)[0]
+        if not isinstance(payload.get('text'), str) or not isinstance(payload.get('words'), list):
+            raise ValueError('Invalid OCR result')
+        return payload
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, IndexError) as exc:
+        raise PdfReadError('Bộ OCR cục bộ chưa đọc được ảnh này.') from exc
 
 
 def read_pdf_pages(source: Path, kind: str, *, include_tables: bool = False, max_pages: int | None = None,

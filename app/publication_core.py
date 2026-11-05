@@ -5,6 +5,7 @@ import io
 import os
 import re
 import sys
+import tempfile
 import unicodedata
 import zipfile
 from dataclasses import asdict, dataclass, field
@@ -16,8 +17,8 @@ from typing import Iterable
 import pdfplumber
 import pypdfium2 as pdfium
 from lxml import etree
-from PIL import Image, ImageChops
-from pdf_reader import clean_text, fold_text, normalize_ipc, normalize_wo, read_pdf_pages
+from PIL import Image, ImageChops, ImageOps
+from pdf_reader import PdfReadError, _ocr_bundled_image, clean_text, fold_text, normalize_ipc, normalize_wo, read_pdf_pages
 
 
 INID_CODES = (
@@ -386,6 +387,10 @@ def _extract_top_patent_fields_from_words(
     ]
     fields: dict[str, str] = {}
 
+    def vertical_position(word):
+        top = float(word.get('top') or 0)
+        return (top + float(word.get('bottom', top))) / 2
+
     for anchor in left_anchors + right_anchors:
         code = str(anchor["code"])
         is_left = code in left_codes
@@ -409,7 +414,7 @@ def _extract_top_patent_fields_from_words(
             if not raw or code_pattern.match(raw):
                 continue
             x0 = float(word.get("x0") or 0)
-            top = float(word.get("top") or 0)
+            top = vertical_position(word)
             if top < start_top or top >= end_top:
                 continue
             if x0 < float(anchor["x1"]) - 0.5:
@@ -420,7 +425,7 @@ def _extract_top_patent_fields_from_words(
 
         selected.sort(
             key=lambda item: (
-                float(item.get("top") or 0),
+                vertical_position(item),
                 float(item.get("x0") or 0),
             )
         )
@@ -429,8 +434,8 @@ def _extract_top_patent_fields_from_words(
             if not lines:
                 lines.append([word])
                 continue
-            previous_top = float(lines[-1][0].get("top") or 0)
-            if abs(float(word.get("top") or 0) - previous_top) <= 3:
+            previous_top = vertical_position(lines[-1][0])
+            if abs(vertical_position(word) - previous_top) <= 3:
                 lines[-1].append(word)
             else:
                 lines.append([word])
@@ -922,12 +927,23 @@ def extract_patent_figure(pdf_path: str | os.PathLike[str], output_size=(616, 77
                 # A text-only extract may have a horizontal gazette rule.
                 # Other graphics or a caption require explicit image handling,
                 # so an unreadable illustration is never treated as absent.
-                for page in pdf.pages:
-                    has_graphics = (page.images or page.curves or page.rects or any(
-                        abs(line['y1'] - line['y0']) > 1 or line['width'] < page.width * .5
-                        for line in page.lines
-                    ))
-                    has_caption = re.search(r'(?im)^\s*(?:fig(?:ure)?\.?|hinh)\s*\d+', fold_text(page.extract_text() or ''))
+                recognized_pages = None
+                for index, page in enumerate(pdf.pages):
+                    text = page.extract_text() or ''
+                    words = page.extract_words()
+                    if not words and (page.curves or page.rects):
+                        if recognized_pages is None:
+                            recognized_pages, _ = read_pdf_pages(Path(pdf_path), 'publication')
+                        words, text = recognized_pages[index].words, recognized_pages[index].text
+                    shapes = page.curves + page.rects + [line for line in page.lines
+                        if abs(line['y1'] - line['y0']) > 1 or line['width'] < page.width * .5]
+                    # Some gazettes outline every glyph as vector paths.
+                    # Only paths contained in recognized word boxes are text.
+                    has_graphics = page.images or any(not any(
+                        shape['x0'] >= word['x0'] - 4 and shape['x1'] <= word['x1'] + 4
+                        and shape['top'] >= word['top'] - 4 and shape['bottom'] <= word['bottom'] + 4
+                        for word in words) for shape in shapes)
+                    has_caption = re.search(r'(?im)^\s*(?:fig(?:ure)?\.?|hinh)\s*\d+', fold_text(text))
                     if has_graphics or has_caption:
                         raise PublicationError(
                             "Chưa tách được hình minh họa khỏi PDF. Anh chọn ảnh ở ô Ảnh minh họa tiếng Anh trước khi xuất Word."
@@ -1268,14 +1284,46 @@ def _source_gazette_page(pdf_path: str) -> str:
     try:
         with pdfplumber.open(pdf_path) as pdf:
             page=pdf.pages[0]
-            numbers=[word['text'] for word in page.extract_words()
+            words = page.extract_words()
+            numbers=[word['text'] for word in words
                      if re.fullmatch(r'\d{1,6}',word['text'])
                      and word['top'] > page.height*.88
                      and page.width*.25 < (word['x0']+word['x1'])/2 < page.width*.75]
         if len(numbers)==1:return numbers[0]
+        if not words:
+            return _ocr_gazette_page_number(pdf_path)
     except Exception:
         pass
     return ''
+
+
+def _ocr_gazette_page_number(pdf_path: str) -> str:
+    """Recognize only isolated ink in the central foot of an image/vector page."""
+    try:
+        with pdfium.PdfDocument(pdf_path) as pdf:
+            page = pdf[0]
+            bitmap = None
+            try:
+                bitmap = page.render(scale=4)
+                image = bitmap.to_pil().convert('L')
+            finally:
+                if bitmap is not None:bitmap.close()
+                page.close()
+        crop = image.crop((int(image.width*.25), int(image.height*.88),
+                           int(image.width*.75), image.height))
+        bounds = ImageChops.invert(crop).point(lambda value: 255 if value > 40 else 0).getbbox()
+        if bounds is None or bounds[2]-bounds[0] > crop.width*.5 or bounds[3]-bounds[1] > crop.height*.35:
+            return ''  # A paragraph or artwork is not a printed page number.
+        tight = crop.crop(bounds)
+        tight = ImageOps.expand(tight.resize((tight.width*3, tight.height*3)), border=30, fill=255)
+        with tempfile.TemporaryDirectory(prefix='softip_gazette_footer_') as folder:
+            path = Path(folder)/'footer.png'
+            tight.save(path)
+            payload = _ocr_bundled_image(path, digits_only=True)
+        value = payload['text'].strip()
+        return value if re.fullmatch(r'\d{1,6}', value) and len(payload['words']) == 1 else ''
+    except (OSError, PdfReadError, ValueError):
+        return ''
 
 
 def _align_publication_to_source(output: Path, source_pdf: str, *, has_figure: bool = True) -> None:
@@ -1322,6 +1370,16 @@ def _align_publication_to_source(output: Path, source_pdf: str, *, has_figure: b
                     for row in table.findall('w:tr',ns):
                         if not row.xpath('.//w:drawing|.//w:pict',namespaces=ns):
                             for height in row.xpath('./w:trPr/w:trHeight',namespaces=ns):height.getparent().remove(height)
+                        label = row.find('w:tc',ns)
+                        if label is not None and ''.join(label.xpath('.//w:t/text()',namespaces=ns)).strip() == '(71)':
+                            # Empty optional applicant slots must not reserve
+                            # blank lines between the applicant and inventors.
+                            for cell in row.findall('w:tc',ns)[1:]:
+                                for paragraph in list(cell.findall('w:p',ns)):
+                                    if (len(cell.findall('w:p',ns)) > 1
+                                            and not ''.join(paragraph.xpath('.//w:t/text()',namespaces=ns)).strip()
+                                            and not paragraph.xpath('.//w:drawing|.//w:pict|.//w:object|.//w:fldChar|.//w:br',namespaces=ns)):
+                                        cell.remove(paragraph)
                     section=root.find('w:body/w:sectPr',ns)
                     if section is None:raise PublicationError('Mẫu công báo thiếu thiết lập trang.')
                     margins=section.find('w:pgMar',ns)

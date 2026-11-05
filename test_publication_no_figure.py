@@ -53,6 +53,10 @@ class PublicationWithoutFigureTests(unittest.TestCase):
                     text=''.join(doc.xpath('//w:t/text()',namespaces=NS))
                     self.assertIn(self.data.abstract_en,text)
                     self.assertIn(self.data.application_no,text)
+                    applicant_row=doc.xpath('//w:tr[.//w:t[text()="(71)"]]',namespaces=NS)[0]
+                    applicant_cell=applicant_row.findall('w:tc',NS)[-1]
+                    self.assertTrue(all(''.join(p.xpath('.//w:t/text()',namespaces=NS)).strip()
+                                        for p in applicant_cell.findall('w:p',NS)))
                     footer=E.fromstring(package.read('word/footer1.xml'))
                     self.assertIn('97',''.join(footer.xpath('//w:t/text()',namespaces=NS)))
 
@@ -65,6 +69,18 @@ class PublicationWithoutFigureTests(unittest.TestCase):
             doc=E.fromstring(package.read('word/document.xml'))
             self.assertTrue(doc.xpath('//a:blip',namespaces=NS))
             self.assertTrue(package.read('word/media/image1.png').startswith(b'\x89PNG'))
+
+    def test_second_applicant_content_is_preserved_when_empty_lines_are_removed(self):
+        self.data.patent_applicant_2_name='SECOND APPLICANT LTD.'
+        self.data.patent_applicant_2_country='JP'
+        self.data.patent_applicant_2_address_line1='Second applicant address'
+        files=core.generate_documents(self.data,self.root/'two-applicants')
+        with ZipFile(files[0]) as package:
+            doc=E.fromstring(package.read('word/document.xml'))
+            row=doc.xpath('//w:tr[.//w:t[text()="(71)"]]',namespaces=NS)[0]
+            text=' '.join(row.xpath('.//w:t/text()',namespaces=NS))
+            for value in ('ROVAL CORPORATION','SECOND APPLICANT LTD.','Second applicant address'):
+                self.assertIn(value,text)
 
     def test_graphics_that_cannot_be_extracted_are_not_silently_dropped(self):
         pdf=canvas.Canvas(str(self.pdf),pagesize=(595,842))
