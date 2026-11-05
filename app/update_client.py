@@ -20,6 +20,44 @@ from update_protocol import (
 )
 
 
+def _read_share_file(path: Path, limit: int) -> bytes:
+    try:
+        with path.open("rb") as stream:
+            return stream.read(limit)
+    except OSError as exc:
+        if os.name == "nt" and getattr(exc, "winerror", None) is None:
+            # Python's file open can collapse SMB authentication errors to errno.
+            # Windows stat can preserve the original error code.
+            path.stat()
+        raise
+
+
+def _connect_windows_share(share: str) -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    class NetworkResource(ctypes.Structure):
+        _fields_ = [
+            ("scope", wintypes.DWORD), ("type", wintypes.DWORD),
+            ("display", wintypes.DWORD), ("usage", wintypes.DWORD),
+            ("local", wintypes.LPWSTR), ("remote", wintypes.LPWSTR),
+            ("comment", wintypes.LPWSTR), ("provider", wintypes.LPWSTR),
+        ]
+
+    resource = NetworkResource(0, 1, 0, 0, None, share, None, None)
+    connect = ctypes.WinDLL("mpr").WNetUseConnectionW
+    connect.argtypes = [
+        wintypes.HWND, ctypes.POINTER(NetworkResource), wintypes.LPCWSTR,
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.LPWSTR,
+        ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
+    ]
+    connect.restype = wintypes.DWORD
+    # CONNECT_INTERACTIVE | CONNECT_PROMPT. Windows owns the credential dialog.
+    code = connect(None, ctypes.byref(resource), None, None, 0x8 | 0x10, None, None, None)
+    if code:
+        raise ctypes.WinError(code)
+
+
 def update_home() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "SoftIP" / "Updates"
 
@@ -127,10 +165,18 @@ class UpdateManager:
         with self.lock:
             self.info.update(fields)
 
+    def _network_share(self):
+        if os.name == "nt":
+            drive = Path(self.config["share_path"]).drive
+            if drive.startswith("\\\\"):
+                return drive
+        return ""
+
     def snapshot(self):
         with self.lock:
             result = {**self.info, **self.config, "current_version": APP_VERSION,
-                      "can_install": bool(getattr(sys, "frozen", False)) and os.name == "nt"}
+                      "can_install": bool(getattr(sys, "frozen", False)) and os.name == "nt",
+                      "can_connect": bool(self._network_share())}
             if self.manifest:
                 result.update(new_version=self.manifest["version"], notes=self.manifest["notes"])
             return result
@@ -168,12 +214,26 @@ class UpdateManager:
             return serial == self.serial
 
     def _error(self, exc, serial):
-        if self._still(serial):
+        with self.lock:
+            if serial != self.serial:
+                return
+            windows_error = getattr(exc, "winerror", None)
             if isinstance(exc, UpdateError):
                 message, code = str(exc), exc.code
+            elif windows_error == 1219:
+                message, code = "Windows đang kết nối máy chủ bằng tài khoản khác. Anh đăng xuất Windows rồi thử kết nối bằng tài khoản được cấp quyền đọc.", "SHARE_CONFLICT"
+            elif windows_error == 1223:
+                message, code = "Đã hủy đăng nhập thư mục mạng. Anh có thể kết nối lại khi cần.", "SHARE_CANCELLED"
+            elif windows_error in (86, 1244, 1326, 1327, 1330, 1331, 1385, 1907, 1909):
+                message, code = "Windows chưa xác thực được tài khoản đọc thư mục cập nhật. Anh bấm Kết nối thư mục mạng để đăng nhập lại.", "SHARE_AUTH"
+            elif isinstance(exc, PermissionError) and self._network_share():
+                message, code = "Windows từ chối truy cập. Anh kết nối lại bằng tài khoản đã được cấp quyền đọc thư mục cập nhật.", "SHARE_ACCESS"
+            elif windows_error == 2:
+                message, code = "Không tìm thấy tệp cập nhật. Anh kiểm tra đúng thư mục đã có bộ cập nhật trên máy chủ rồi thử lại.", "SHARE_FILES"
             else:
-                message, code = "Không truy cập được thư mục cập nhật. SoftIP hiện tại vẫn hoạt động bình thường.", "NETWORK"
-            self._set(state="error", message=message, code=code)
+                message, code = "Không truy cập được thư mục cập nhật. Anh kiểm tra kết nối mạng, máy chủ và đường dẫn rồi thử lại.", "NETWORK"
+            self.manifest, self.raw, self.signature = None, b"", b""
+            self.info.update(state="error", message=message, code=code, windows_error=windows_error)
 
     def check(self):
         with self.lock:
@@ -182,8 +242,29 @@ class UpdateManager:
             if not self.config["share_path"]:
                 self._set(state="unconfigured", message="Anh thiết lập thư mục cập nhật trong mạng LAN trước.", code="CONFIG")
                 return self.snapshot()
-            self._set(state="checking", message="Đang kiểm tra bản cập nhật…", progress=0, code="")
+            self.manifest, self.raw, self.signature = None, b"", b""
+            self._set(state="checking", message="Đang kiểm tra bản cập nhật…", progress=0, code="", windows_error=None)
             return self._start(self._check_worker)
+
+    def connect(self):
+        with self.lock:
+            if self.thread and self.thread.is_alive():
+                raise UpdateError("BUSY", "Windows đang xử lý kết nối trước. Anh đợi một lát rồi thử lại.")
+            if not self._network_share():
+                raise UpdateError("PATH", "Anh lưu đường dẫn thư mục mạng trước khi kết nối.")
+            self.manifest, self.raw, self.signature = None, b"", b""
+            self._set(state="connecting", message="Đang kết nối. Anh đăng nhập nếu Windows hiện cửa sổ xác thực.",
+                      progress=0, code="", windows_error=None)
+            return self._start(self._connect_worker)
+
+    def _connect_worker(self, serial):
+        try:
+            _connect_windows_share(self._network_share())
+        except OSError as exc:
+            self._error(exc, serial)
+            return
+        self._set(state="checking", message="Đã kết nối. Đang xác minh bản cập nhật…")
+        self._check_worker(serial)
 
     def _check_worker(self, serial):
         timer = threading.Timer(self.CHECK_TIMEOUT, self._check_timeout, args=(serial,))
@@ -191,10 +272,8 @@ class UpdateManager:
         timer.start()
         try:
             share = Path(self.config["share_path"])
-            with (share / "version.json").open("rb") as stream:
-                raw = stream.read(MAX_MANIFEST_BYTES + 1)
-            with (share / "version.json.sig").open("rb") as stream:
-                signature = stream.read(129)
+            raw = _read_share_file(share / "version.json", MAX_MANIFEST_BYTES + 1)
+            signature = _read_share_file(share / "version.json.sig", 129)
             manifest = verify_manifest(raw, signature, APP_VERSION)
             with self.lock:
                 if serial != self.serial:

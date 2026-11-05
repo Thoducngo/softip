@@ -173,6 +173,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 action = self.path.rsplit("/", 1)[-1]
                 if action == "check":
                     self._json(self.server.updates.check())
+                elif action == "connect":
+                    self._json(self.server.updates.connect())
                 elif action == "configure":
                     self._json(self.server.updates.configure(body))
                 elif action == "install":
