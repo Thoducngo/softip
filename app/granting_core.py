@@ -9,6 +9,7 @@ import tempfile
 import unicodedata
 import uuid
 import zipfile
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -415,6 +416,11 @@ def _english_values(data: GrantData) -> dict[str, str]:
     }
 
 
+def _bracketed_ipc_edition(edition: str) -> str:
+    edition = edition.strip().removeprefix("[").removesuffix("]").strip()
+    return f"[{edition}]" if edition else ""
+
+
 def _patent_bibliography_layout(payload: bytes, data: GrantData) -> bytes:
     """Fill the original empty value cells; compact only blank header lines."""
     text = _compact_inventor_paragraph(payload).decode('utf-8')
@@ -435,7 +441,7 @@ def _patent_bibliography_layout(payload: bytes, data: GrantData) -> bytes:
             row = re.sub(r'<w:trHeight\b[^>]*/>', '', row, count=1)
         cells = list(re.finditer(r'<w:tc\b[^>]*>.*?</w:tc>', row, re.S))
         for i in range(len(cells)-2, -1, -1):
-            value = values.get(visible(cells[i].group(0)))
+            value = values.get(visible(cells[i].group(0)).removesuffix(":"))
             if not value:
                 continue
             target = cells[i+1]
@@ -474,6 +480,8 @@ def _patent_bibliography_layout(payload: bytes, data: GrantData) -> bytes:
     root = E.fromstring(text.encode('utf-8'))
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
     body = root.find('w:body', ns)
+    ipc_edition = _bracketed_ipc_edition(data.ipc_edition)
+    edition_run = None
     in_bibliography = False
     for child in body:
         if child.find('.//w:sectPr', ns) is not None:
@@ -483,6 +491,23 @@ def _patent_bibliography_layout(payload: bytes, data: GrantData) -> bytes:
             continue
         if not in_bibliography:
             continue
+        if child.xpath('w:tr/w:tc/w:p/w:r/w:t[.="Registration No.:"]', namespaces=ns):
+            # Give the short labels room for the colon without widening the table.
+            width_attr, value_attr = (f'{{{ns["w"]}}}{name}' for name in ('w', 'val'))
+            grid = child.findall('w:tblGrid/w:gridCol', ns)
+            width_changes = [0, 0, 0, 110, 90, -200, 0, 0, 0, 0, 0]
+            for column, change in zip(grid, width_changes, strict=True):
+                column.set(width_attr, str(int(column.get(width_attr)) + change))
+            for row in child.findall('w:tr', ns):
+                start_column = 0
+                for cell in row.findall('w:tc/w:tcPr', ns):
+                    span = cell.find('w:gridSpan', ns)
+                    end_column = start_column + (int(span.get(value_attr)) if span is not None else 1)
+                    change = sum(width_changes[start_column:end_column])
+                    if change:
+                        width = cell.find('w:tcW', ns)
+                        width.set(width_attr, str(int(width.get(width_attr)) + change))
+                    start_column = end_column
         for run in child.iter('{'+ns['w']+'}r'):
             props = run.find('w:rPr', ns)
             if props is None:
@@ -493,6 +518,19 @@ def _patent_bibliography_layout(payload: bytes, data: GrantData) -> bytes:
                 item = props.find('w:'+tag, ns)
                 if item is None: item = E.SubElement(props, '{'+ns['w']+'}'+tag)
                 item.set('{'+ns['w']+'}val', '23')
+            if ipc_edition and run.findtext('w:t', namespaces=ns) == ipc_edition:
+                paragraph = ''.join(run.getparent().xpath('w:r/w:t/text()', namespaces=ns))
+                if paragraph == 'IPC ' + ipc_edition:
+                    edition_run = run
+    if ipc_edition:
+        if edition_run is None:
+            raise GrantingError('Không tìm thấy ô phiên bản IPC trong mẫu bằng tiếng Anh.')
+        props = edition_run.find('w:rPr', ns)
+        colon_run = E.Element(f"{{{ns['w']}}}r")
+        colon_run.append(deepcopy(props))
+        E.SubElement(colon_run, f"{{{ns['w']}}}t").text = ':'
+        edition_run.addnext(colon_run)
+        E.SubElement(props, f"{{{ns['w']}}}vertAlign").set(f"{{{ns['w']}}}val", 'superscript')
     return E.tostring(root, xml_declaration=True, encoding='UTF-8', standalone=True)
 
 
@@ -507,6 +545,7 @@ def _generate_utility_english(data: GrantData, output: Path) -> None:
     priority = "   ".join(
         item for item in (data.priority_no, data.priority_date_numeric, data.priority_country) if item
     )
+    ipc_edition = _bracketed_ipc_edition(data.ipc_edition)
     nodes = {
         7: data.patent_no,
         8: "",
@@ -549,8 +588,10 @@ def _generate_utility_english(data: GrantData, output: Path) -> None:
         91: "",
         95: grant_date_us + " ",
         96: "",
+        104: "Registration No.: ",
         105: data.patent_no,
         106: "",
+        109: "Application No.: ",
         110: data.application_no,
         111: "",
         112: "",
@@ -577,11 +618,11 @@ def _generate_utility_english(data: GrantData, output: Path) -> None:
         140: '',
         142: 'The date of national phase entry of the PCT application: '+data.national_phase_date,
         143: '',
-        144: '(86)  PCT application No. '+data.pct_application_no,
+        144: '(86)  PCT application No.: '+data.pct_application_no,
         147: 'PCT filing date: '+data.pct_filing_date,
-        148: '(87) PCT publication No. '+data.pct_publication_no,
+        148: '(87) PCT publication No.: '+data.pct_publication_no,
         149: '                 PCT publication date: '+data.pct_publication_date,
-        150: "(30) Priority application No." + (("   " + priority) if priority else ""),
+        150: "(30) Priority application No.:" + (("   " + priority) if priority else ""),
         157: data.application_publication_date,
         158: "",
         159: "",
@@ -596,9 +637,12 @@ def _generate_utility_english(data: GrantData, output: Path) -> None:
         185: data.owner_name,
         187: data.owner_address,
         190: "",
+        210: "  Representative: ",
+        211: "",
         212: data.representative,
         214: data.title_en.upper(),
-        216: data.ipc_edition,
+        215: "(51) IPC application" + (" " if ipc_edition else ""),
+        216: ipc_edition,
         217: "",
         218: "",
         220: data.ipc_class,
@@ -777,6 +821,7 @@ def _generate_english(data: GrantData, output: Path) -> None:
         if part
     )
     grant_date_long = data.grant_date_long or _long_date(data.grant_date_numeric)
+    ipc_edition = _bracketed_ipc_edition(data.ipc_edition)
     nodes = {
         6: data.patent_no,
         8: data.title_en.upper(),
@@ -792,21 +837,40 @@ def _generate_english(data: GrantData, output: Path) -> None:
         73: data.patent_no.zfill(7),
         75: data.decision_no,
         79: grant_date_long + ", with respect to the grant of a patent",
+        84: "Registration No.:",
         85: data.patent_no,
         89: data.grant_date_numeric,
+        94: "Application No.:",
         95: data.application_no,
+        97: "Filing date:",
         98: data.filing_date_numeric,
+        100: "Original application of the divisional application:",
+        102: "Original application of the converted application:",
+        104: "Date of national phase entry of the PCT application:",
+        106: "PCT application No.:",
+        107: "PCT filing date:",
+        109: "PCT publication No.:",
+        110: "PCT publication date:",
+        112: "Priority application No.:",
         113: data.priority_no,
         115: data.priority_date_numeric,
         116: data.priority_country,
+        118: "Application publication date:",
         119: app_publication,
+        128: "Patent publication date:",
         129: patent_publication,
+        136: "Owner:",
         137: data.owner_name,
         138: data.owner_address,
+        141: "(s):",
         142: inventors,
+        167: "Representative:",
         168: data.representative,
+        172: " of invention:",
         173: data.title_en.upper(),
-        177: data.ipc_edition,
+        175: "IPC" if ipc_edition else "IPC:",
+        176: " " if ipc_edition else "",
+        177: ipc_edition,
         178: data.ipc_class,
         185: "): " + data.claims_count,
         191: data.independent_claims,
