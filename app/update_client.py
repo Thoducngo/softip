@@ -32,7 +32,7 @@ def _read_share_file(path: Path, limit: int) -> bytes:
         raise
 
 
-def _connect_windows_share(share: str) -> None:
+def _connect_windows_share(share: str, *, owner: int | None = None) -> None:
     import ctypes
     from ctypes import wintypes
 
@@ -53,7 +53,7 @@ def _connect_windows_share(share: str) -> None:
     ]
     connect.restype = wintypes.DWORD
     # CONNECT_INTERACTIVE | CONNECT_PROMPT. Windows owns the credential dialog.
-    code = connect(None, ctypes.byref(resource), None, None, 0x8 | 0x10, None, None, None)
+    code = connect(owner, ctypes.byref(resource), None, None, 0x8 | 0x10, None, None, None)
     if code:
         raise ctypes.WinError(code)
 
