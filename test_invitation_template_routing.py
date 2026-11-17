@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / 'app'))
 import granting_app
 import grant_ocr
 from pdf_reader import PdfPage
-from invitation_core import TEMPLATES
+from invitation_core import TEMPLATES, generate_documents, parse_pdf, validate
 
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
 
@@ -47,6 +47,69 @@ class InvitationTemplateTests(unittest.TestCase):
                     footer_text = ' '.join(footer.xpath('//w:t/text()', namespaces=NS))
                     self.assertIn('{{examiner_name_en}}', footer_text)
                     self.assertNotIn('Pham Cong Vinh', footer_text)
+
+    def test_design_embodiment_fee_is_read_validated_and_exported(self):
+        notice = """Số: 191717/SHTT-KDCN.IP
+Hà Nội, ngày 13 tháng 11 năm 2026
+Kính gửi: Công ty TNHH Sở hữu trí tuệ Havip
+Gold Tower, phường Khương Đình, thành phố Hà Nội.
+Căn cứ kết quả thẩm định nội dung đơn đăng ký kiểu dáng công nghiệp:
+Số đơn: 3-2026-00222    Ngày nộp đơn: 26/01/2026
+Người nộp đơn(*): KOKUYO CO., LTD. (JP)
+Địa chỉ: Osaka, Japan
+Đại diện của người nộp đơn: Công ty TNHH Sở hữu trí tuệ Havip
+Tên kiểu dáng công nghiệp: Dụng cụ viết
+{priority}Cục Sở hữu trí tuệ có ý kiến như sau:
+Đối tượng nêu trong đơn đáp ứng các điều kiện bảo hộ.
+Số phương án/sản phẩm: 02    Số ảnh chụp, bản vẽ: 13
+Người nộp đơn cần nộp các khoản phí/lệ phí sau:
+- Lệ phí cấp văn bằng bảo hộ: 60.000 đồng
+- Phí đăng bạ: 120.000 đồng
+- Phí công bố: 120.000 đồng
+- Phí công bố ảnh chụp/hình vẽ thứ hai trở đi: 720.000 đồng
+{fee_line}Tổng số: {total} đồng
+Trong thời hạn 03 tháng kể từ ngày ký công văn này
+PHÓ CỤC TRƯỞNG
+Nguyễn Hoàng Giang
+(*) Chú thích."""
+        label = 'Grant fee for the second and subsequent embodiments/products'
+        with tempfile.TemporaryDirectory(prefix='softip-design-fee-') as temp:
+            source = Path(temp) / 'notice.pdf'
+            source.write_bytes(b'%PDF-test')
+            for priority, fee_line, amount, total in (
+                ('Ngày ưu tiên: 31/07/2025 Số đơn ưu tiên: 2025-015298 Nước ưu tiên: JP\n',
+                 '- Lệ phí cấp Văn bằng bảo hộ cho phương án/sản phẩm\nthứ hai trở đi: 50.000 đồng\n',
+                 '50000', '1.070.000'),
+                ('', '- Lệ phí cấp Văn bằng bảo hộ cho phương án / sản phẩm thứ 2 trở đi: 75.000 đồng\n',
+                 '75000', '1.095.000'),
+                ('', '', '0', '1.020.000'),
+            ):
+                with self.subTest(priority=bool(priority), amount=amount):
+                    text = notice.format(priority=priority, fee_line=fee_line, total=total)
+                    with patch('invitation_core.read_pdf_pages', return_value=([PdfPage(text, [], 595, 842)], [])):
+                        data = parse_pdf(source)
+                    self.assertEqual(data.get('extra_embodiment_fee'), amount)
+                    self.assertEqual(data['grant_fee'], '60000')
+                    self.assertNotIn('Tổng phí không khớp các dòng phí trong PDF.', data['warnings'])
+                    data.update(title_en='WRITING TOOL', recipient_name='QA')
+                    self.assertEqual(validate(data), [])
+                    if amount == '0':
+                        data.pop('extra_embodiment_fee')  # An older client can omit this field.
+                        self.assertEqual(validate(data), [])
+                    else:
+                        self.assertIn('Tổng phí chưa khớp các dòng phí.', validate(dict(data, extra_embodiment_fee='0')))
+                    with patch('invitation_qr.source_notice_qr_png', return_value=None):
+                        output = generate_documents(data, source, temp)[0]
+                    with ZipFile(output) as package:
+                        root = E.fromstring(package.read('word/document.xml'))
+                        rows = [''.join(row.xpath('.//w:t/text()', namespaces=NS)) for row in root.xpath('//w:tr', namespaces=NS)]
+                    labels = [row for row in rows if label in row]
+                    if amount != '0':
+                        self.assertEqual(len(labels), 1)
+                        self.assertIn(f'{int(amount):,} VND', labels[0])
+                        self.assertIn('Total fee:', rows[rows.index(labels[0]) + 1])
+                    else:
+                        self.assertEqual(labels, [])
 
 class GrantingInvitationRoutingTests(unittest.TestCase):
     def setUp(self):

@@ -1,5 +1,6 @@
 """Grant-fee invitations: PDF facts and the user's retained Word templates."""
 from __future__ import annotations
+from copy import deepcopy
 from output_paths import check_output_paths, new_export_folder
 from pathlib import Path
 from datetime import date,datetime
@@ -12,10 +13,16 @@ RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 TEMPLATES=RESOURCE/'templates/invitation'
 class InvitationError(ValueError):pass
 
-DESIGN_FEE_KEYS=('grant_fee','registration_fee','publication_fee','extra_images_fee')
+DESIGN_FEE_KEYS=('grant_fee','registration_fee','publication_fee','extra_images_fee','extra_embodiment_fee')
 PATENT_FEE_KEYS=('grant_fee','registration_fee','publication_fee','annuity_fee','extra_independent_claim_fee','first_year_use_fee')
 FEE_KEYS=DESIGN_FEE_KEYS # Compatibility for the design regression suite.
 def fee_keys(data):return DESIGN_FEE_KEYS if data.get('application_kind')=='industrial_design' else PATENT_FEE_KEYS
+def fee_amount(data,key):return data.get(key,'0' if key=='extra_embodiment_fee' else '')
+
+EXTRA_EMBODIMENT_FEE_LABEL = (
+    r'Le\s+phi\s+cap\s+van\s+bang\s+bao\s+ho\s+cho\s+'
+    r'(?:phuong\s+an(?:\s*/\s*san\s+pham)?|san\s+pham)\s+thu\s+(?:hai|2)\s+tro\s+di'
+)
 TITLE_GLOSSARY={'TA LOT':'DIAPER','DE GIAY':'SHOE SOLE','KINH CHE MU BAO HIEM':'HELMET VISOR','CAN GAT CHOT HAM KINH MU BAO HIEM':'HELMET RATCHET LEVER'}
 TITLE_GLOSSARY.update({
  'CONG XA KHONG KHI CUA MAY DIEU HOA KHONG KHI VA MAY DIEU HOA KHONG KHI CO CONG XA KHONG KHI NAY':'AN AIR OUTLET OF AN AIR CONDITIONER AND AN AIR CONDITIONER COMPRISING SUCH AIR OUTLET',
@@ -90,7 +97,7 @@ def parse_pdf(path):
       'report_date':date.today().strftime('%d/%m/%Y'),'yr_ref':'','or_ref':'','debit_note_no':'','recipient_profile':'custom',
       'recipient_name':'','salutation':'Dear Colleagues','source_name':path.name,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
       'evidence':{'pages':[{'number':i+1,'text':p.text} for i,p in enumerate(pages)]}}
-    labels=[r'Le phi cap van bang bao ho',r'Phi dang ba',r'Phi cong bo(?! anh)',r'Phi cong bo anh chup/hinh ve thu hai tro di']
+    labels=[r'Le phi cap van bang bao ho',r'Phi dang ba',r'Phi cong bo(?! anh)',r'Phi cong bo anh chup/hinh ve thu hai tro di',EXTRA_EMBODIMENT_FEE_LABEL]
     if kind!='industrial_design':
         labels=[r'(?:Le phi cap van bang bao ho|Granting a patent)',r'(?:Phi dang ba|Registration of the granted patent)',r'(?:Phi cong bo|Publication of granted patent)',r'(?:Le phi duy tri hieu luc|Annuity payment)',r'(?:Le phi cap van bang bao ho cho diem doc lap thu hai tro di|Granting fee for the second and subsequent independent claims)',r'(?:Phi su dung van bang bao ho cho nam thu nhat|Using of granted patent for the 1st year)']
         data['claims_count']=span(text,r'(?:So diem yeu cau bao ho|Number of claim\(s\))\s*:\s*(\d+)')
@@ -102,6 +109,11 @@ def parse_pdf(path):
         data['examiner_division_en']=division if english else {'PHONG XAY DUNG - GIAO THONG':'Division of Construction and Transport'}.get(fold_text(division).upper(),'')
         if not data['examiner_division_en'] and division:warnings.append('Cần nhập tên phòng của thẩm định viên bằng tiếng Anh.')
     for key,label in zip(fee_keys(data),labels):data[key]=span(text,label+r'\s*:\s*([\d. ,]+)\s*(?:dong|VND)').replace('.','').replace(',','').replace(' ','')
+    if kind=='industrial_design' and not data['extra_embodiment_fee']:
+        if re.search(EXTRA_EMBODIMENT_FEE_LABEL,folded,re.I):
+            warnings.append('Chưa đọc được lệ phí cấp văn bằng cho phương án/sản phẩm thứ hai trở đi.')
+        else:
+            data['extra_embodiment_fee']='0'
     if kind!='industrial_design' and not data['extra_independent_claim_fee'] and not re.search(labels[4],folded,re.I):data['extra_independent_claim_fee']='0'
     address=span(text,r'Kinh gui\s*:\s*Cong ty[^\n]+\n(.*?)(?=Can cu ket qua)')
     data['agent_address_en']='Unit 10-12, Floor 10, Gold Tower, 275 Nguyen Trai, '+('Thanh Xuan Trung Ward, Thanh Xuan district, Hanoi' if 'Thanh Xuan Trung' in fold_text(address) else 'Khuong Dinh Ward, Hanoi' if 'Khuong Dinh' in fold_text(address) else '')
@@ -134,8 +146,9 @@ def validate(data):
     priority=[bool(data.get(k)) for k in ('priority_date','priority_no','priority_country')]
     if any(priority) and not all(priority):errors.append('Cần đủ số đơn, ngày và nước ưu tiên hoặc để trống cả ba.')
     for key in (*fee_keys(data),'total_fee'):
-        if not str(data.get(key,'')).isdigit() or len(str(data.get(key,'')))>14:errors.append('Số tiền không hợp lệ tại '+key+'.')
-    if not any('Số tiền' in e for e in errors) and sum(int(data[k]) for k in fee_keys(data))!=int(data['total_fee']):errors.append('Tổng phí chưa khớp các dòng phí.')
+        amount=str(fee_amount(data,key))
+        if not amount.isdigit() or len(amount)>14:errors.append('Số tiền không hợp lệ tại '+key+'.')
+    if not any('Số tiền' in e for e in errors) and sum(int(fee_amount(data,k)) for k in fee_keys(data))!=int(data['total_fee']):errors.append('Tổng phí chưa khớp các dòng phí.')
     for key in tuple(k for k,_ in required)+('deadline_months',):
         if data.get(key) and (not str(data[key]).isdigit() or not 0<int(data[key])<=10000):errors.append('Số liệu không hợp lệ tại '+key+'.')
     if kind!='industrial_design':
@@ -153,7 +166,7 @@ def generate_documents(data,source_pdf,output_dir):
     is_design=data['application_kind']=='industrial_design'
     for key in ('notification_date','filing_date','deadline_date','report_date'):values[key+'_long']=long_date(data[key],not is_design)
     for key in ('notification_date','filing_date'):values[key+'_notice']=long_date(data[key])
-    for key in (*fee_keys(data),'total_fee'):values[key+'_formatted']=f"{int(data[key]):,} VND"
+    for key in (*fee_keys(data),'total_fee'):values[key+'_formatted']=f"{int(fee_amount(data,key)):,} VND"
     for key in ('deadline_months','embodiments'):values[key+'_padded']=str(data[key]).zfill(2)
     for key,label in [('telephone','Tel'),('facsimile','Fax'),('email','Email')]:
         content=compact(data.get('recipient_'+key));caption=compact(data.get('recipient_'+key+'_label')) or label
@@ -183,6 +196,17 @@ def generate_documents(data,source_pdf,output_dir):
                 props=marker.find('{'+W+'}pPr')
                 if props is None:props=E.Element('{'+W+'}pPr');marker.insert(0,props)
                 if props.find('{'+W+'}pageBreakBefore') is None:E.SubElement(props,'{'+W+'}pageBreakBefore')
+            if is_design and template==notice_template and int(fee_amount(data,'extra_embodiment_fee')):
+                row=next(r for r in doc.iter('{'+W+'}tr') if '{{extra_images_fee_formatted}}' in ''.join(p_text(p) for p in r.iter('{'+W+'}p')))
+                extra_row=deepcopy(row)
+                paragraphs=extra_row.xpath('./w:tc/w:p',namespaces=NS)
+                for paragraph in paragraphs:
+                    for attribute in tuple(paragraph.attrib):
+                        if E.QName(attribute).localname in ('paraId','textId'):
+                            del paragraph.attrib[attribute]
+                set_text(paragraphs[0],'- Grant fee for the second and subsequent embodiments/products')
+                replace_tokens(extra_row,{'extra_images_fee_formatted':values['extra_embodiment_fee_formatted']})
+                row.addnext(extra_row)
             if not is_design and template==notice_template and not int(data['extra_independent_claim_fee']):
                 row=next((r for r in doc.iter('{'+W+'}tr') if '{{extra_independent_claim_fee_formatted}}' in ''.join(p_text(p) for p in r.iter('{'+W+'}p'))),None)
                 if row is not None:row.getparent().remove(row)
