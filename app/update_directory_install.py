@@ -38,7 +38,9 @@ class DirectoryInstaller(Installer):
     def _area(self, target: Path) -> Path:
         area=area_for(target);marker=area/'owner.json'
         if area.exists():
-            if not marker.is_file() or json.loads(marker.read_text('utf-8'))!={'app_id':'SoftIP','target':str(target)}:
+            owner=json.loads(marker.read_text('utf-8')) if marker.is_file() else {}
+            if (set(owner)!={'app_id','target'} or owner['app_id']!='SoftIP'
+                    or os.path.normcase(owner['target'])!=os.path.normcase(str(target))):
                 raise InstallError('Thư mục giao dịch không có thông tin sở hữu hợp lệ.')
         else:
             area.mkdir(exist_ok=False)
@@ -52,7 +54,7 @@ class DirectoryInstaller(Installer):
         path=safe_local_path(area/name)
         if path.stat().st_size>8*1024**2:raise InstallError('Nhật ký cập nhật quá lớn.')
         data=json.loads(path.read_text('utf-8'))
-        if data.get('target')!=str(target) or data.get('schema')!=2:
+        if os.path.normcase(data.get('target',''))!=os.path.normcase(str(target)) or data.get('schema')!=2:
             raise InstallError('Nhật ký không khớp bộ cài SoftIP.')
         for key in ('old','new'):
             if not isinstance(data.get(key),dict):raise InstallError('Nhật ký thiếu danh mục bộ cài.')

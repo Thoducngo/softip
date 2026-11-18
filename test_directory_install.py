@@ -60,6 +60,13 @@ class DirectoryInstallTests(unittest.TestCase):
         installer.recover(self.target,[],restart=False,rollback=True)
         self.assertEqual(self.target.read_bytes(),b'2.1.30');self.assertFalse((self.install/'_internal').exists());self.unchanged()
 
+    def test_rollback_accepts_windows_path_case_variations(self):
+        import os
+        installer=self.installer();installer.install(self.job)
+        variant=Path(str(self.target).upper()) if os.name=='nt' else self.target
+        installer.recover(variant,[],restart=False,rollback=True)
+        self.assertEqual(self.target.read_bytes(),b'2.1.30');self.unchanged()
+
     def test_every_mutation_checkpoint_rolls_back_both_objects(self):
         for state in ['prepared','moving_old_internal','placing_internal','placing_exe','installed','health_ready','committed']:
             with self.subTest(state=state):
