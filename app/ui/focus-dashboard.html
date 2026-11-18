@@ -10,19 +10,30 @@
 <div class="mac-titlebar" aria-label="Cửa sổ SoftIP"><div class="mac-window-controls"><button id="windowClose" class="mac-dot mac-close" aria-label="Đóng SoftIP" title="Đóng SoftIP"><span>×</span></button><button id="windowMinimize" class="mac-dot mac-minimize" aria-label="Thu nhỏ cửa sổ" title="Thu nhỏ cửa sổ"><span>−</span></button><button id="windowMaximize" class="mac-dot mac-maximize" aria-label="Phóng to hoặc khôi phục cửa sổ" title="Phóng to hoặc khôi phục cửa sổ"><span>⤢</span></button></div><span id="windowNotice" role="status"></span></div>
 
 <aside class="focus-rail" aria-label="Chức năng SoftIP">
-<h1 class="focus-brand">SoftIP</h1>
-<nav class="focus-navigation" aria-label="Giai đoạn hồ sơ">
-<button class="focus-stage" data-stage="filing" aria-label="Filing"><span>Filing</span></button>
-<button class="focus-stage" data-stage="publication" aria-label="Publication"><span>Publication</span></button>
-<button class="focus-stage" data-stage="invitation" aria-label="Invitation"><span>Invitation</span></button>
-<button class="focus-stage" data-stage="granting" aria-label="Granting"><span>Granting</span></button>
-</nav>
+<div class="home-brand"><h1 class="focus-brand">SoftIP</h1><span class="home-wordmark" aria-hidden="true">SoftIP</span></div>
+<div class="home-location"><button id="homeBack" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-8h6v8"/></svg>Màn hình chính</button><span id="homeCurrent">Màn hình chính</span></div>
 <div class="glass-utilities"><span class="glass-local-status"><i></i>Xử lý cục bộ trên máy</span><button id="themeToggle" type="button" aria-label="Chuyển giao diện tối" aria-pressed="false" title="Chuyển giao diện tối"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 13.2A8.6 8.6 0 0 1 10.8 3.6a8.6 8.6 0 1 0 9.6 9.6Z"/></svg></button><button id="settings" aria-label="Cài đặt SoftIP" aria-expanded="false" title="Cài đặt SoftIP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.6 2.2-2 .9L5.4 5 3 9l1.7 1.5v2.3L3 14.4l2.4 4L7.5 18l2 .9L10 21h4l.6-2.2 2-.9 2 .9 2.4-4-1.7-1.5v-2.3L21 9l-2.4-4-2.1.4-2-.9L14 3Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <span id="themeStatus" class="theme-status" role="status"></span>
 <div id="settingsPanel" class="glass-settings" hidden><strong>Cài đặt hồ sơ</strong><span class="softip-release-version">SoftIP __APP_VERSION__</span>  <nav class="focus-case-switcher" aria-label="Loại hồ sơ"><span>Loại hồ sơ</span><div role="group" aria-label="Chọn loại hồ sơ"><button data-kind="patent" aria-label="Sáng chế">Sáng chế</button><button data-kind="utility_solution" aria-label="Giải pháp hữu ích">Giải pháp hữu ích</button><button data-kind="industrial_design" aria-label="Kiểu dáng công nghiệp">Kiểu dáng công nghiệp</button></div></nav><span id="licensePill" class="license-mini" role="status">Kiểm tra giấy phép…</span><strong class="update-help">Trợ giúp</strong><button id="checkUpdates" class="update-menu-item">Kiểm tra cập nhật</button><button id="updateSettings" class="update-menu-item">Thư mục cập nhật</button><button id="shutdown">Thoát SoftIP</button></div>
 </aside>
 <input id="workflowPdfInput" type="file" accept="application/pdf" hidden>
-<main class="focus-host">
+<section id="softipHome" class="home-launcher" aria-labelledby="homeTitle">
+  <div class="home-panel">
+    <div class="home-heading"><div><h2 id="homeTitle" tabindex="-1">Bắt đầu công việc</h2><p>Chọn chức năng cần dùng cho hồ sơ.</p></div>
+      <nav class="focus-case-switcher home-kinds" aria-label="Loại hồ sơ trên màn hình chính"><span>Loại hồ sơ</span><div role="group" aria-label="Loại hồ sơ">
+        <button type="button" data-kind="patent">Sáng chế</button><button type="button" data-kind="utility_solution">Giải pháp hữu ích</button><button type="button" data-kind="industrial_design">Kiểu dáng công nghiệp</button>
+      </div></nav>
+    </div>
+    <nav class="home-functions" aria-label="Bốn chức năng chính">
+      <button type="button" class="focus-stage" data-stage="filing" aria-label="Filing"><span class="home-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 14h8M8 17h5"/></svg></span><span class="home-card-copy"><span class="home-card-name">Filing</span><span class="home-card-vn">Nộp đơn</span><span class="home-card-desc">Tờ khai và báo cáo nộp đơn</span></span><svg class="home-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+      <button type="button" class="focus-stage" data-stage="publication" aria-label="Publication"><span class="home-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 12-5v13L4 14Z"/><path d="M16 10c4 0 4 5 0 5M6 15l2 6h3l-2-5M20 5l1-1M21 10h1"/></svg></span><span class="home-card-copy"><span class="home-card-name">Publication</span><span class="home-card-vn">Công bố</span><span class="home-card-desc">Trích xuất công bố và lập báo cáo</span></span><svg class="home-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+      <button type="button" class="focus-stage" data-stage="invitation" aria-label="Invitation"><span class="home-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h4M8 15h3M8 18h3m3-4 3 3m0-3-3 3"/></svg></span><span class="home-card-copy"><span class="home-card-name">Invitation</span><span class="home-card-vn">Mời nộp phí</span><span class="home-card-desc">Thông báo phí, hạn nộp và báo cáo</span></span><svg class="home-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+      <button type="button" class="focus-stage" data-stage="granting" aria-label="Granting"><span class="home-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7M14 3v6h6V9l-6-6ZM8 12h5M8 16h3"/><circle cx="18" cy="16" r="4"/><path d="m16 20-1 3 3-1 3 1-1-3m-4-7 2 2 2-2"/></svg></span><span class="home-card-copy"><span class="home-card-name">Granting</span><span class="home-card-vn">Cấp bằng</span><span class="home-card-desc">Thông tin văn bằng và báo cáo cấp bằng</span></span><svg class="home-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+    </nav>
+    <p class="home-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Mỗi ô mở thẳng vào màn hình xử lý tương ứng.</p>
+  </div>
+</section>
+<main class="focus-host" hidden>
   <header class="focus-host-header" hidden><strong id="moduleTitle">Hồ sơ nộp đơn</strong><span id="activeKind"></span><span id="activeFileName"></span><span id="filePill"></span></header>
 
   <div class="glass-flowbar">
@@ -37,7 +48,7 @@
       <button type="button" class="glass-flow-next" aria-label="Tiếp tục" title="Tiếp tục" disabled><b>Tiếp tục</b> <span aria-hidden="true">›</span></button>
     </div>
   </div>
-  <div id="moduleViews" class="focus-module-views">
+  <div id="moduleViews" class="focus-module-views" tabindex="-1" aria-label="Vùng xử lý hồ sơ">
     <iframe class="frame" data-workspace="filing_patent" data-module="filing" title="Filing · Sáng chế" hidden></iframe>
     <iframe class="frame" data-workspace="filing_utility_solution" data-module="filing" title="Filing · Giải pháp hữu ích" hidden></iframe>
     <iframe class="frame" data-workspace="filing_industrial_design" data-module="design_filing" title="Filing · Kiểu dáng công nghiệp" hidden></iframe>
@@ -65,7 +76,26 @@
   const frames=[...document.querySelectorAll('iframe.frame')];
   const pendingFiles=new Map(),readyFrames=new Set();
   function deliverFile(key){const frame=frames.find(item=>item.dataset.workspace===key);if(!frame||!readyFrames.has(key)||!pendingFiles.has(key))return;const file=pendingFiles.get(key);pendingFiles.delete(key);frame.contentWindow.postMessage({type:'softip-glass-pdf',file},new URL(frame.src).origin)}
-  let selected='filing_patent';const fileNames={};const phases={};const completed={};const lastUsed={filing:'filing_patent',publication:'publication_patent',invitation:'invitation_industrial_design',granting:'granting_patent'};
+  let selected='filing_patent';const fileNames={};const phases={};const completed={};
+  let homeVisible=true,homeKind='patent',homeChoiceEdited=false;
+  function setHomeKind(kind){
+    if(!Object.hasOwn(kinds,kind))return;homeKind=kind;
+    document.querySelectorAll('.focus-case-switcher button').forEach(button=>{const active=button.dataset.kind===kind;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
+  }
+  function showHome(focus=false){
+    homeVisible=true;homeChoiceEdited=false;byId('softipHome').hidden=false;document.querySelector('.focus-host').hidden=true;
+    document.body.dataset.homeOpen='true';byId('homeBack').hidden=true;byId('homeCurrent').textContent='Màn hình chính';
+    byId('settingsPanel').hidden=true;byId('settings').setAttribute('aria-expanded','false');
+    setHomeKind(workspaces[selected].kind);
+    document.querySelectorAll('.focus-stage').forEach(button=>{button.classList.remove('active');button.removeAttribute('aria-current')});
+    if(focus)byId('homeTitle').focus({preventScroll:true});
+  }
+  function showWorkspace(){
+    homeVisible=false;homeChoiceEdited=false;byId('softipHome').hidden=true;document.querySelector('.focus-host').hidden=false;
+    document.body.dataset.homeOpen='false';byId('homeBack').hidden=false;
+  }
+  byId('homeBack').onclick=()=>showHome(true);
+  showHome();
   const flowBack=document.querySelector('.glass-flow-back'),flowNext=document.querySelector('.glass-flow-next');
   function updateSourceStatus(){
     byId('activeFileName').textContent=fileNames[selected]||'Chọn PDF để bắt đầu';
@@ -92,17 +122,18 @@
     if(focusSource){phases[selected]=0;updateWorkflow()}
     frame.contentWindow.postMessage({type:'softip-glass-command',phase,focusSource},new URL(frame.src).origin);
   }
-  function selectWorkspace(key){
-    const item=workspaces[key];if(!item)return;selected=key;lastUsed[item.stage]=key;
+  function selectWorkspace(key,{reveal=true}={}){
+    const item=workspaces[key];if(!item)return;selected=key;
+    if(reveal)showWorkspace();if(!homeChoiceEdited)setHomeKind(item.kind);byId('homeCurrent').textContent=homeVisible?'Màn hình chính':modules[item.stage].title;
+    byId('moduleViews').setAttribute('aria-label',modules[item.stage].title+' · '+kinds[item.kind]);
     byId('moduleTitle').textContent=modules[item.stage].title;byId('activeKind').textContent=kinds[item.kind];updateSourceStatus();
-    document.querySelectorAll('.focus-case-switcher button').forEach(button=>{const active=button.dataset.kind===item.kind;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
-    document.querySelectorAll('.focus-stage').forEach(button=>button.classList.toggle('active',button.dataset.stage===item.stage));
-    document.querySelectorAll('.focus-stage').forEach(button=>{if(button.dataset.stage===item.stage)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
+    document.querySelectorAll('.focus-stage').forEach(button=>button.classList.toggle('active',!homeVisible&&button.dataset.stage===item.stage));
+    document.querySelectorAll('.focus-stage').forEach(button=>{if(!homeVisible&&button.dataset.stage===item.stage)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
     frames.forEach(frame=>{const active=frame.dataset.workspace===key;frame.hidden=!active;if(active&&!frame.hasAttribute('src')){const url=new URL(modules[item.module].url);url.searchParams.set('softip_kind',item.kind);url.searchParams.set('softip_stage',item.stage);url.searchParams.set('glass_layout','reference');url.searchParams.set('softip_theme',document.documentElement.dataset.softipTheme==='dark'?'dark':'light');frame.src=url.href}});
     byId('settingsPanel').hidden=true;byId('settings').setAttribute('aria-expanded','false');updateWorkflow();
   }
-  document.querySelectorAll('.focus-case-switcher button').forEach(button=>button.addEventListener('click',()=>selectWorkspace(workspaces[selected].stage+'_'+button.dataset.kind)));
-  document.querySelectorAll('.focus-stage').forEach(button=>button.addEventListener('click',()=>selectWorkspace(lastUsed[button.dataset.stage])));
+  document.querySelectorAll('.focus-case-switcher button').forEach(button=>button.addEventListener('click',()=>{if(homeVisible){homeChoiceEdited=true;setHomeKind(button.dataset.kind)}else selectWorkspace(workspaces[selected].stage+'_'+button.dataset.kind)}));
+  document.querySelectorAll('.focus-stage').forEach(button=>button.addEventListener('click',()=>{selectWorkspace(button.dataset.stage+'_'+homeKind);byId('moduleViews').focus({preventScroll:true})}));
   window.addEventListener('message',event=>{
     const frame=frames.find(frame=>frame.hasAttribute('src')&&event.source===frame.contentWindow&&event.origin===new URL(frame.src).origin);
     if(!frame||!event.data||typeof event.data!=='object'||Array.isArray(event.data))return;const key=frame.dataset.workspace;
@@ -116,19 +147,19 @@
     if(event.data?.type==='softip-invitation-route'){
       const kind=event.data.kind;
       if(key!==selected||!['invitation','granting'].includes(workspaces[key].stage)||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
-      const target='invitation_'+kind;pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
+      const target='invitation_'+kind;pendingFiles.set(target,event.data.file);selectWorkspace(target,{reveal:!homeVisible});deliverFile(target);return;
     }
     if(event.data?.type==='softip-filing-route'){
       const kind=event.data.kind;
       if(key!==selected||workspaces[key].stage!=='filing'||typeof kind!=='string'||!Object.hasOwn(kinds,kind)||!(event.data.file instanceof File))return;
       const target='filing_'+kind;if(target===key)return;
-      pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
+      pendingFiles.set(target,event.data.file);selectWorkspace(target,{reveal:!homeVisible});deliverFile(target);return;
     }
     if(event.data?.type==='softip-granting-route'){
       if(key!==selected||workspaces[key].stage!=='granting'||event.data.kind!=='industrial_design'||!(event.data.file instanceof File))return;
-      const target='granting_industrial_design';pendingFiles.set(target,event.data.file);selectWorkspace(target);deliverFile(target);return;
+      const target='granting_industrial_design';pendingFiles.set(target,event.data.file);selectWorkspace(target,{reveal:!homeVisible});deliverFile(target);return;
     }
-    if(event.data?.type==='softip-glass-kind'){const kind=event.data.kind;if(key===selected&&typeof kind==='string'&&Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind);return}
+    if(event.data?.type==='softip-glass-kind'){const kind=event.data.kind;if(key===selected&&typeof kind==='string'&&Object.hasOwn(kinds,kind))selectWorkspace(workspaces[key].stage+'_'+kind,{reveal:!homeVisible});return}
     if(event.data?.type==='softip-glass-phase'){
       const phase=event.data.phase,previous=phases[key]??0;
       if(Number.isInteger(phase)&&phase>=1&&phase<=3&&fileNames[key]){
@@ -166,7 +197,7 @@
   byId('windowClose').onclick=()=>byId('shutdown').click();
 
   let licenseValid=false;
-  function applyStatus(info){const valid=!!info.valid;byId('licenseGate').classList.toggle('show',!valid);byId('licenseMessage').textContent=info.message||'Chưa kích hoạt giấy phép cho máy này.';byId('licensePill').textContent=valid?'Giấy phép hợp lệ'+(info.key_last4?' · …'+info.key_last4:''):'Chưa kích hoạt';if(valid){byId('licenseError').textContent='';byId('licenseKey').value='';if(!licenseValid)selectWorkspace(selected)}licenseValid=valid}
+  function applyStatus(info){const valid=!!info.valid;byId('licenseGate').classList.toggle('show',!valid);byId('licenseMessage').textContent=info.message||'Chưa kích hoạt giấy phép cho máy này.';byId('licensePill').textContent=valid?'Giấy phép hợp lệ'+(info.key_last4?' · …'+info.key_last4:''):'Chưa kích hoạt';if(valid){byId('licenseError').textContent='';byId('licenseKey').value='';if(!licenseValid)selectWorkspace(selected,{reveal:!homeVisible})}licenseValid=valid}
   async function status(refresh){try{applyStatus(await api('/api/license-status?refresh='+(refresh?'1':'0')))}catch(error){applyStatus({valid:false,message:error.message})}}
   byId('activate').onclick=async()=>{const key=byId('licenseKey').value.trim();if(!key){byId('licenseError').textContent='Anh nhập mã giấy phép trước nhé.';return}byId('activate').disabled=true;byId('licenseError').textContent='Đang kiểm tra giấy phép…';try{applyStatus(await api('/api/license-activate',{license_key:key}))}catch(error){byId('licenseError').textContent=error.message}finally{byId('activate').disabled=false}};
   byId('refresh').onclick=()=>status(true);byId('licenseKey').addEventListener('keydown',event=>{if(event.key==='Enter')byId('activate').click()});

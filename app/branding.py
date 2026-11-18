@@ -27,6 +27,8 @@ def decorate_page(html: str, *, dashboard: bool = False) -> str:
     css += (UI_DIR / "glass-enhancements.css").read_text(encoding="utf-8")
     css += (UI_DIR / "theme.css").read_text(encoding="utf-8")
     css += (UI_DIR / "balanced-workspace.css").read_text(encoding="utf-8")
+    if dashboard:
+        css += (UI_DIR / "home-launcher.css").read_text(encoding="utf-8")
     script = (UI_DIR / "focus.js").read_text(encoding="utf-8")
     script += "\n" + (UI_DIR / "glass-desk.js").read_text(encoding="utf-8")
     script += "\n" + (UI_DIR / "glass-enhancements.js").read_text(encoding="utf-8")
