@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 """Synthetic checkbox/export coverage; these are not customer-ready documents."""
 from pathlib import Path
 from copy import deepcopy
@@ -9,7 +10,7 @@ import filing_core as patent,design_filing_core as design
 from qa_poa_checks import document_poa
 
 out=ROOT/'qa/synthetic-poa';out.mkdir(parents=True,exist_ok=True)
-entries=json.loads((ROOT.parent/'softip_filing_exe_20261023/inputs.json').read_text('utf8'))
+entries=fixture_json(FIXTURE_ROOT/'softip_filing_exe_20261023/inputs.json')
 variants={
  'none':dict(parent=False,translation=False,original=False,copy=False,follows=False,previous=False,reference=''),
  'original_translation':dict(parent=True,translation=True,original=True,copy=False,follows=False,previous=False,reference=''),
@@ -32,7 +33,7 @@ for kind,case in [('patent','1-2026-03960'),('utility','2-2026-01102')]:
    translation=next(t for t in paragraphs[at+1:] if 'Vietnamese translation' in t)
    assert 'including 03 page(s)' in translation,translation
   results.append({'kind':kind,'variant':name,'file':str(doc),'result':'PASS'})
-source=next((ROOT.parent/'softip_design_filing_20261024/source').glob('3-2026-02879*.pdf'))
+source=next((FIXTURE_ROOT/'softip_design_filing_20261024/source').glob('3-2026-02879*.pdf'))
 base=design.parse_pdf(source);profiles=json.loads((design.TEMPLATES/'recipient_profiles.json').read_text('utf8'));base.update(profiles[base['recipient_profile']])
 for name,flags in variants.items():
  data=deepcopy(base)

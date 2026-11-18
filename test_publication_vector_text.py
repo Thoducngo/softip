@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT
 """Real vector-text publication regression. Set SOFTIP_PUBLICATION_PDF to the supplied PDF."""
 import json,os,sys,unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ import pdf_reader
 class VectorPublicationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source=Path(os.environ.get('SOFTIP_PUBLICATION_PDF','qa/publication_05840_real/source.pdf'))
+        cls.source=Path(os.environ.get('SOFTIP_PUBLICATION_PDF',str(FIXTURE_ROOT/'publication_05840/source.pdf')))
         if not cls.source.is_file():raise unittest.SkipTest('Real publication PDF not present in this checkout')
 
     def test_bundled_vietnamese_ocr_reads_source_text_without_windows_ocr(self):

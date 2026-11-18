@@ -1,0 +1,26 @@
+[
+  {
+    "case": "real-patent-03055",
+    "module": "publication",
+    "real": true,
+    "local": "source/1-2026-03055 [VN] Publication extract.pdf"
+  },
+  {
+    "case": "real-design-00428",
+    "module": "publication",
+    "real": true,
+    "local": "source/3-2026-00428 VN_Publication_Extract.pdf"
+  },
+  {
+    "case": "real-patent-58774",
+    "module": "granting",
+    "real": true,
+    "local": "source/58774 [VN] Patent Registration.pdf"
+  },
+  {
+    "case": "real-utility-4933",
+    "module": "granting",
+    "real": true,
+    "local": "source/4933 [VN] Patent Registration.pdf"
+  }
+]

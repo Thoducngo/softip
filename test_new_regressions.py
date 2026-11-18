@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 """Regression cases verified independently against the nine source PDFs."""
 import json
 from pathlib import Path
@@ -35,7 +36,7 @@ def validate_record(case,data):
 class NewFilingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.paths={e['case']:Path(e['local']) for e in json.loads((Path('C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_filing_exe_20261023\\inputs.json')).read_text(encoding='utf-8'))}
+        cls.paths={e['case']:Path(e['local']) for e in fixture_json(FIXTURE_ROOT/'softip_filing_exe_20261023/inputs.json')}
         cls.data={case:core.parse_filing_pdf(path) for case,path in cls.paths.items()}
 
     def test_nine_real_inputs(self):

@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 from pathlib import Path
 from dataclasses import replace
 import json
@@ -36,7 +37,7 @@ class NumberRuleTests(unittest.TestCase):
             with self.assertRaises(core.DesignFilingRequired):core.parse_filing_pdf('test.pdf')
 
     def test_patent_number_wins_over_utility_checkbox_and_design_heading(self):
-        inputs=json.loads((ROOT.parent/'softip_filing_exe_20261023/inputs.json').read_text('utf8'))
+        inputs=fixture_json(FIXTURE_ROOT/'softip_filing_exe_20261023/inputs.json')
         source=Path(next(x['local'] for x in inputs if x['case']=='1-2026-03056'))
         pages,warnings=read_pdf_pages(source,'filing',include_tables=True)
         text='X Bằng độc quyền giải pháp hữu ích\n'+pages[0].text+'\nĐĂNG KÝ KIỂU DÁNG CÔNG NGHIỆP'

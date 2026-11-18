@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 from pathlib import Path
 import sys, unittest, json, tempfile, zipfile, copy
 from lxml import etree as E
@@ -9,7 +10,7 @@ NS=core.NS;W=core.W
 class D03Tests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.source=next((ROOT.parent/'softip_design_filing_20261024/source').glob('3-2026-00428*.pdf'))
+  cls.source=next((FIXTURE_ROOT/'softip_design_filing_20261024/source').glob('3-2026-00428*.pdf'))
   cls.data=core.parse_pdf(cls.source)
   profiles=json.loads((core.TEMPLATES/'recipient_profiles.json').read_text('utf8'))
   cls.data.update(profiles[cls.data['recipient_profile']])
@@ -64,7 +65,7 @@ class D03Tests(unittest.TestCase):
   marks=[core.p_text(p).strip()=='☒' for p in doc.iter('{'+W+'}p') if core.p_text(p).strip() in ('☐','☒')]
   self.assertEqual(marks,expected)
  def test_single_author_source_receiving_column(self):
-  source=next((ROOT.parent/'softip_design_filing_20261024/source').glob('3-2026-02879*.pdf'))
+  source=next((FIXTURE_ROOT/'softip_design_filing_20261024/source').glob('3-2026-02879*.pdf'))
   data=core.parse_pdf(source)
   self.assertEqual(data.get('receiving_checks'),[True]*6+[False,False,True]+[False]*6)
 

@@ -1,9 +1,10 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 """Black-box read/preview/export/download checks against the shipped UI's services."""
 from pathlib import Path
 import argparse,base64,hashlib,io,json,re,runpy,sys,time,traceback,urllib.request,urllib.error,uuid,zipfile
 from lxml import etree as E
 ROOT=Path(__file__).resolve().parent
-WORK=ROOT.parent
+WORK=FIXTURE_ROOT
 sys.path.insert(0,str(ROOT/'app'))
 import filing_core,publication_core,granting_core,invitation_core,design_filing_core,grant_parser
 from app_version import APP_VERSION
@@ -90,8 +91,8 @@ def run(port,label,only=None):
             manifest.append({'module':module,'case':case,'source':str(source),'file':str(path),'download_url':base+download,'sha256':hashlib.sha256(raw).hexdigest()})
         (out/'documents.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),'utf8')
         return generated,texts,payload
-    filing_entries=json.loads((WORK/'softip_filing_exe_20261023/inputs.json').read_text('utf8'))
-    pub_entries=json.loads((WORK/'softip_publication_granting_exe_20261023/inputs.json').read_text('utf8'))
+    filing_entries=fixture_json(WORK/'softip_filing_exe_20261023/inputs.json')
+    pub_entries=fixture_json(WORK/'softip_publication_granting_exe_20261023/inputs.json')
     for entry in filing_entries:
         def check(entry=entry):
             path=Path(entry['local']);before[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
@@ -156,7 +157,7 @@ def run(port,label,only=None):
             req(base+'/api/generate',{**payload,'data':{**data,'source_sha256':'bad'}},expected=400)
             return {'case':case,'module':'design_filing','files':2,'route':'PASS','template_and_contact_alignment':'PASS'}
         record('Design Filing '+source.stem,check)
-    real_utility=Path(r'C:\Users\ADMIN\Desktop\template\dong phí\New folder\2-2023-00728 [VIE] Notification of paying granting fee.pdf')
+    real_utility=(FIXTURE_ROOT/'softip_invitation_patent_20261025/source/2-2023-00728 [VIE] Notification of paying granting fee.pdf')
     for source in list((WORK/'softip_invitation_patent_20261025/source').glob('*.pdf'))+list((WORK/'softip_invitation_20261025/source').glob('*.pdf'))+[real_utility]:
         def check(source=source):
             base=urls['invitation'];before[str(source)]=hashlib.sha256(source.read_bytes()).hexdigest()

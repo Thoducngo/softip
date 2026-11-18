@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 """Regressions derived from source PDFs and reported document-fidelity failures."""
 import json
 import io
@@ -21,8 +22,8 @@ import design_core as design_grant
 import publication_core as publication
 from pdf_reader import read_pdf_pages
 
-INPUTS = ROOT.parent / 'softip_filing_exe_20261023' / 'inputs.json'
-PATHS = {item['case']: item['local'] for item in json.loads(INPUTS.read_text(encoding='utf-8'))}
+INPUTS = FIXTURE_ROOT / 'softip_filing_exe_20261023' / 'inputs.json'
+PATHS = {item['case']: item['local'] for item in fixture_json(INPUTS)}
 
 
 class SourceFidelityTests(unittest.TestCase):
@@ -38,7 +39,7 @@ class SourceFidelityTests(unittest.TestCase):
 
     def test_design_grant_layout_follows_explicit_source_format(self):
         for case,expected in [('42392','classic'),('45341','detail')]:
-            path=ROOT.parent/'softip_v2_0_2_design45943_20261026'/'qa'/(case+'-exe-parsed.json')
+            path=FIXTURE_ROOT/'softip_v2_0_2_design45943_20261026'/'qa'/(case+'-exe-parsed.json')
             recorded=json.loads(path.read_text(encoding='utf8'))
             pages=[SimpleNamespace(text=text,method='ocr') for text in recorded['ocr_pages']]
             with self.subTest(case=case):
@@ -46,7 +47,7 @@ class SourceFidelityTests(unittest.TestCase):
                 self.assertEqual(data['layout'],expected)
 
     def test_classic_design_grant_includes_amendment_after_drawings(self):
-        data=json.loads((ROOT.parent/'softip_design_granting_20261024/qa/42392-reviewed.json').read_text(encoding='utf8'))
+        data=json.loads((FIXTURE_ROOT/'softip_design_granting_20261024/qa/42392-reviewed.json').read_text(encoding='utf8'))
         data['layout']='classic'
         with tempfile.TemporaryDirectory() as directory:
             output=Path(directory)/'output.docx'
@@ -58,13 +59,13 @@ class SourceFidelityTests(unittest.TestCase):
 
     def test_classic_design_grant_keeps_the_source_barcode_image(self):
         from design_barcode import source_classic_barcode_png
-        source=next((ROOT.parent/'softip_design_granting_20261024/source').glob('42392*.pdf'))
+        source=next((FIXTURE_ROOT/'softip_design_granting_20261024/source').glob('42392*.pdf'))
         original=source_classic_barcode_png(source)
         self.assertTrue(original.startswith(b'\x89PNG'))
         img=Image.open(io.BytesIO(original)).convert('RGB')
         # The original is partly covered by red ribbon, and must stay so.
         self.assertTrue(any(r>130 and r>g*1.3 and r>b*1.3 for r,g,b in img.getdata()))
-        data=json.loads((ROOT.parent/'softip_design_granting_20261024/qa/42392-reviewed.json').read_text(encoding='utf8'))
+        data=json.loads((FIXTURE_ROOT/'softip_design_granting_20261024/qa/42392-reviewed.json').read_text(encoding='utf8'))
         data['layout']='classic'
         with tempfile.TemporaryDirectory() as directory:
             output=Path(directory)/'output.docx'
@@ -73,16 +74,16 @@ class SourceFidelityTests(unittest.TestCase):
                 self.assertEqual(archive.read('word/media/design-original-barcode.png'),original)
 
     def test_source_page_positions_are_recorded(self):
-        design_pdf=next((ROOT.parent/'softip_design_filing_20261024/source').glob('3-2026-00428*.pdf'))
+        design_pdf=next((FIXTURE_ROOT/'softip_design_filing_20261024/source').glob('3-2026-00428*.pdf'))
         d=design.parse_pdf(design_pdf)
         self.assertEqual(d['source_continuation_page'],4)
-        invitation_pdf=next((ROOT.parent/'softip_invitation_patent_20261025/source').glob('1-2023-09060*pdf'))
+        invitation_pdf=next((FIXTURE_ROOT/'softip_invitation_patent_20261025/source').glob('1-2023-09060*pdf'))
         i=invitation.parse_pdf(invitation_pdf)
         self.assertEqual(i['source_signoff_page'],2)
 
     def test_two_page_invitation_break_is_on_main_document_paragraph(self):
         ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
-        source=next((ROOT.parent/'softip_invitation_patent_20261025/source').glob('1-2023-09060*pdf'))
+        source=next((FIXTURE_ROOT/'softip_invitation_patent_20261025/source').glob('1-2023-09060*pdf'))
         data=invitation.parse_pdf(source)
         profiles=json.loads((invitation.TEMPLATES/'recipient_profiles.json').read_text(encoding='utf8'))
         data.update(profiles['global_ip'])
@@ -95,7 +96,7 @@ class SourceFidelityTests(unittest.TestCase):
 
     def test_notice_keeps_the_qr_from_its_pdf(self):
         from invitation_qr import source_notice_qr_png
-        source=next((ROOT.parent/'softip_invitation_patent_20261025/source').glob('1-2023-09060*pdf'))
+        source=next((FIXTURE_ROOT/'softip_invitation_patent_20261025/source').glob('1-2023-09060*pdf'))
         qr=source_notice_qr_png(source)
         self.assertTrue(qr.startswith(b'\x89PNG'))
         data=invitation.parse_pdf(source)
@@ -107,7 +108,7 @@ class SourceFidelityTests(unittest.TestCase):
                 self.assertEqual(archive.read('word/media/softip-notice-qr.png'),qr)
 
     def test_design_unknown_representative_address_is_not_replaced(self):
-        path=next((ROOT.parent/'softip_design_filing_20261024/source').glob('3-2026-00428*.pdf'))
+        path=next((FIXTURE_ROOT/'softip_design_filing_20261024/source').glob('3-2026-00428*.pdf'))
         pages,warnings=read_pdf_pages(path,'design_filing',max_pages=30,include_tables=True)
         pages=deepcopy(pages)
         original='VP10-12, tầng 10 tòa nhà Gold Tower, số 275 đường Nguyễn Trãi, phường Khương Đình, thành phố Hà Nội.'
@@ -117,7 +118,7 @@ class SourceFidelityTests(unittest.TestCase):
         self.assertEqual(data['representative_address_en'],'12 Đường Mới, Hà Nội.')
 
     def test_patent_publication_figure_always_comes_from_current_source(self):
-        inputs=json.loads((ROOT.parent/'softip_publication_granting_exe_20261023/inputs.json').read_text(encoding='utf-8'))
+        inputs=fixture_json(FIXTURE_ROOT/'softip_publication_granting_exe_20261023/inputs.json')
         path=next(x['local'] for x in inputs if x['case']=='real-patent-03055')
         data=publication.parse_publication_pdf(path)
         data.figure_image_data_url=''
@@ -129,7 +130,7 @@ class SourceFidelityTests(unittest.TestCase):
         extract.assert_called_once_with(data.source_pdf)
 
     def test_source_patent_figure_is_not_shrunken_by_large_white_margins(self):
-        entries=json.loads((ROOT.parent/'softip_publication_granting_exe_20261023/inputs.json').read_text(encoding='utf-8'))
+        entries=fixture_json(FIXTURE_ROOT/'softip_publication_granting_exe_20261023/inputs.json')
         source=next(x['local'] for x in entries if x['case']=='real-patent-03055')
         image=Image.open(io.BytesIO(publication.extract_patent_figure(source))).convert('L')
         bounds=ImageChops.invert(image).point(lambda p:255 if p>5 else 0).getbbox()
@@ -137,7 +138,7 @@ class SourceFidelityTests(unittest.TestCase):
         self.assertGreater((bounds[3]-bounds[1])/image.height,.75)
 
     def test_absent_publication_representative_and_caption_are_not_invented(self):
-        entries=json.loads((ROOT.parent/'softip_publication_granting_exe_20261023/inputs.json').read_text(encoding='utf-8'))
+        entries=fixture_json(FIXTURE_ROOT/'softip_publication_granting_exe_20261023/inputs.json')
         source=next(x['local'] for x in entries if x['case']=='real-patent-03055')
         original=publication._split_inid_fields
         def without_rep(text):
@@ -150,7 +151,7 @@ class SourceFidelityTests(unittest.TestCase):
 
     def test_publication_extract_follows_source_without_blue_grid(self):
         ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
-        entries=json.loads((ROOT.parent/'softip_publication_granting_exe_20261023/inputs.json').read_text(encoding='utf-8'))
+        entries=fixture_json(FIXTURE_ROOT/'softip_publication_granting_exe_20261023/inputs.json')
         for case,page_number in [('real-patent-03055','447'),('real-design-00428','161')]:
             with self.subTest(case=case),tempfile.TemporaryDirectory() as directory:
                 data=publication.parse_publication_pdf(next(x['local'] for x in entries if x['case']==case))
@@ -169,7 +170,7 @@ class SourceFidelityTests(unittest.TestCase):
                 self.assertEqual(section.xpath('./w:footerReference/@w:type',namespaces=ns),['first'])
 
     def test_real_vietnamese_utility_invitation(self):
-        pdf = Path(r'C:\Users\ADMIN\Desktop\template\dong phí\New folder\2-2023-00728 [VIE] Notification of paying granting fee.pdf')
+        pdf = (FIXTURE_ROOT/'softip_invitation_patent_20261025/source/2-2023-00728 [VIE] Notification of paying granting fee.pdf')
         data = invitation.parse_pdf(pdf)
         expected = {'application_no':'2-2023-00728', 'application_kind':'utility_solution',
                     'notification_no':'140133/SHTT-SC.IP', 'notification_date':'22/08/2026',

@@ -1,7 +1,8 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 from pathlib import Path
 import argparse,hashlib,json,re,sys,uuid,zipfile
 ROOT=Path(__file__).resolve().parent
-FIXTURES=ROOT.parent/'softip_v2_1_9_reference_layout_20261029'
+FIXTURES=FIXTURE_ROOT/'softip_v2_1_9_reference_layout_20261029'
 sys.path.insert(0,str(ROOT/'app'))
 import test_full_app as full
 from lxml import etree as E

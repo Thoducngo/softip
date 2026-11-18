@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 from pathlib import Path
 import json,re,sys,zipfile
 from lxml import etree as E
@@ -16,7 +17,7 @@ def run(port,label):
  model=api.req(base+'/api/field-suggestion',{'field_vn':vn,'refresh':True})
  assert model['field_en'] and model['source']=='offline-model' and not model['field_en'].isupper()
  assert api.req(base+'/api/title-suggestion',{'title_vn':'quạt trần'})['title_en']=='CEILING FAN'
- source=next((root.parent/'softip_design_filing_20261024/source').glob('3-2026-02879*.pdf'))
+ source=next((FIXTURE_ROOT/'softip_design_filing_20261024/source').glob('3-2026-02879*.pdf'))
  parsed=api.parse(base,source);data=parsed['data'];assert data['field_en'] and data['field_en_suggested']
  profiles=api.req(base+'/api/defaults')['recipients'];data.update(profiles[data['recipient_profile']])
  data.update(field_vn=vn,field_en=model['field_en'])

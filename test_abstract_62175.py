@@ -1,13 +1,14 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT, fixture_json
 from pathlib import Path
 import argparse,json,re,hashlib,zipfile
 from lxml import etree as E
 import test_full_app as full
-ROOT=Path(__file__).resolve().parent;FIXTURES=ROOT.parent/'softip_v2_1_9_reference_layout_20261029';NS=full.NS
+ROOT=Path(__file__).resolve().parent;FIXTURES=FIXTURE_ROOT/'softip_v2_1_9_reference_layout_20261029';NS=full.NS
 def run(port,label):
     out=ROOT/'qa'/label;out.mkdir(exist_ok=True)
     html=full.req(f'http://127.0.0.1:{port}/').decode()
     base=re.search(r"granting:\{title:'[^']*',url:'(http://127\.0\.0\.1:\d+)/'",html)[1]
-    entries=json.loads((ROOT.parent/'softip_publication_granting_exe_20261023/inputs.json').read_text('utf8'))
+    entries=fixture_json(FIXTURE_ROOT/'softip_publication_granting_exe_20261023/inputs.json')
     sources=[FIXTURES/'source/Patent No. 62175.pdf']+[Path(next(e['local'] for e in entries if e['case']==case))for case in ['real-patent-58774','real-utility-4933']]
     results=[];files=[]
     for source in sources:

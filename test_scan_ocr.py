@@ -1,3 +1,4 @@
+from fixture_support import FIXTURES as FIXTURE_ROOT
 """Scan regressions, including an optional local corpus kept outside Git."""
 from pathlib import Path
 import sys
@@ -94,9 +95,9 @@ class ScanConsensusTests(unittest.TestCase):
 
 class ScanOcrTests(unittest.TestCase):
     def source(self, name):
-        path = ROOT / 'qa' / 'scan_ocr' / 'input' / (name + '.pdf')
+        path = FIXTURE_ROOT / 'scan_ocr' / 'input' / (name + '.pdf')
         if not path.is_file():
-            self.skipTest('Local rasterized QA corpus is not available')
+            self.fail('Required in-repository raster fixture is missing')
         return path
 
     def test_patent_filing_title_and_applicant_come_from_the_scan(self):
@@ -133,9 +134,9 @@ class ScanOcrTests(unittest.TestCase):
         self.assertLess(number['bottom'], page.height * .25)
 
     def test_real_grant_recovers_address_and_fields_after_detached_inid_codes(self):
-        path = ROOT / 'qa/scan_ocr/61864-source.pdf'
+        path = FIXTURE_ROOT / 'scan_ocr/61864-source.pdf'
         if not path.is_file():
-            self.skipTest('Original grant PDF is kept outside Git')
+            self.fail('Required in-repository grant fixture is missing')
         data = parse_grant_pdf(path)
         self.assertEqual(data.patent_no, '61864')
         self.assertEqual(data.owner_name, 'DAIKIN RESEARCH & DEVELOPMENT MALAYSIA SDN. BHD. (MY)')

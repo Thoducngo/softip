@@ -1,0 +1,286 @@
+{
+  "recovery_search": {
+    "drive": {
+      "folder": "https://drive.google.com/drive/folders/1AAfVSail3HSGW3oJljRSDZQpTQEiyZV4",
+      "missing_fixture_name_search": [],
+      "rar_id": "16m4TWQvkDTXEkMSaBGaX4Sz64h1fozmI",
+      "rar_download": "connector HTTP 413: 553849276 bytes exceeds 268435456-byte limit"
+    },
+    "github": {
+      "query": "softip-chatgpt in:name",
+      "public_repository_results": 0,
+      "private_repository_url_not_available": true
+    },
+    "local": "Original Desktop/template PDFs and retained reviewed QA exports"
+  },
+  "files": [
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/2-2026-00536/2-2026-00536 [VIE] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\2-2026-00536 [VIE] Application as filed.pdf",
+      "sha256": "b2d19eca1fec0b15d0d8a316a25f9953568baafec2b77904f7d0dfa7d4bb42a7",
+      "bytes": 144690
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/2-2026-00528/2-2026-00528 [VIE] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\2-2026-00528 [VIE] Application as filed.pdf",
+      "sha256": "acb6a9240548461d22b7270fefcb01585130f26fe9c08ae752a17e6b535c7b12",
+      "bytes": 145076
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/2-2026-01102/2-2026-01102 [VN] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\2-2026-01102 [VN] Application as filed.pdf",
+      "sha256": "6a1b587a8e732415eb22f8e23a056ba478cabed3061ed7801fa1620deb247f3d",
+      "bytes": 141440
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/1-2026-03056/1-2026-03056 [VN] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\1-2026-03056 [VN] Application as filed.pdf",
+      "sha256": "d7538f6fba49d7f974fbd741a40cd89e2a0acf427733c7a44ba5ce6ff684fb9e",
+      "bytes": 146519
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/1-2026-03653/1-2026-03653 [VIE] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\1-2026-03653 [VIE] Application as filed.pdf",
+      "sha256": "a78c51854611f72ad314eb1ffddeec674dc8a1f80b58542412d28a4948ea506f",
+      "bytes": 145959
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/1-2026-03960/1-2026-03960 [VN] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\1-2026-03960 [VN] Application as filed.pdf",
+      "sha256": "118ce78b2e75fa85d503d60c7aa5057ee5c08a1888b13942ac536c7bc8681b2f",
+      "bytes": 149820
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/1-2026-04911/1-2026-04911 [VN] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\1-2026-04911 [VN] Application as filed.pdf",
+      "sha256": "7e09fd85887ec55e7d6153685a3c7d7c73d5fad91d1b3d49b4d033d5aa723ef0",
+      "bytes": 150003
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/1-2026-04999/1-2026-04999 [VN] Appliction as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\1-2026-04999 [VN] Appliction as filed.pdf",
+      "sha256": "d0cbf8bdb55deb0a0603af42739dcdc944bcbc8130b01170b5129feb0c648ce0",
+      "bytes": 236501
+    },
+    {
+      "fixture": "softip_filing_exe_20261023/inputs/1-2026-05509/1-2026-05509 [VIE] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing\\1-2026-05509 [VIE] Application as filed.pdf",
+      "sha256": "b8797045e161dab0565ae037a5f34fc1ab45436fca0d8e956f7dac4ddb6fff30",
+      "bytes": 145678
+    },
+    {
+      "fixture": "softip_design_filing_20261024/source/3-2026-00428  Application as filed [VIE].pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing KDCN\\3-2026-00428  Application as filed [VIE].pdf",
+      "sha256": "01e5bdc70e285178d663bab879dbd37c89f7c4315f94b24b2bc5fcdfce936f03",
+      "bytes": 159939
+    },
+    {
+      "fixture": "softip_design_filing_20261024/source/3-2026-02879 [VN] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing KDCN\\3-2026-02879 [VN] Application as filed.pdf",
+      "sha256": "76604200bd29a1329af6c4772b3a4168d84d03e7656b73bfe6c9882bec1df39d",
+      "bytes": 133014
+    },
+    {
+      "fixture": "softip_design_filing_20261024/source/3-2026-02882 [VN] Application as filed.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Filing KDCN\\3-2026-02882 [VN] Application as filed.pdf",
+      "sha256": "f32db59e6a609c38b7df7bed1c1176ee42f1e62aea83702130233c7b526438f8",
+      "bytes": 133453
+    },
+    {
+      "fixture": "softip_publication_granting_exe_20261023/source/1-2026-03055 [VN] Publication extract.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\publication\\1-2026-03055 [VN] Publication extract.pdf",
+      "sha256": "d09dbbb68ffe4bcf7d12ccd5c21f44edc757f4962df81b3882d63f3115de34f1",
+      "bytes": 270265
+    },
+    {
+      "fixture": "softip_publication_granting_exe_20261023/source/3-2026-00428 VN_Publication_Extract.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\publication\\3-2026-00428 VN_Publication_Extract.pdf",
+      "sha256": "eb58686a861353d43762708cacf922fffce6b75371bc706c354782f72f8067f4",
+      "bytes": 93474
+    },
+    {
+      "fixture": "softip_publication_granting_exe_20261023/source/58774 [VN] Patent Registration.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\SoftIP_Templates_va_PDF_20261007\\02_PDF_Dau_vao\\01_Ho_so_that\\03_Granting\\01_Sang_che\\58774 [VN] Patent Registration.pdf",
+      "sha256": "1bbd5815804449823c3a358b0a93f0619a0c270266dc026241d3de19c706b4a0",
+      "bytes": 1360968
+    },
+    {
+      "fixture": "softip_publication_granting_exe_20261023/source/4933 [VN] Patent Registration.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\SoftIP_Templates_va_PDF_20261007\\02_PDF_Dau_vao\\01_Ho_so_that\\03_Granting\\02_Giai_phap_huu_ich\\4933 [VN] Patent Registration.pdf",
+      "sha256": "7e7804317e12cdc7fdbc4b4ea3ea22c57daa25b8425147747ca70aff63b2310d",
+      "bytes": 5149755
+    },
+    {
+      "fixture": "softip_invitation_patent_20261025/source/1-2023-09060 VIE Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\New folder\\1-2023-09060 VIE Notification of paying granting fee.pdf",
+      "sha256": "f7d162b2e18584e3ccc2ccda43978e56d3d075068cea8eb893959e6099598247",
+      "bytes": 212554
+    },
+    {
+      "fixture": "softip_invitation_patent_20261025/source/1-2024-00221 VIE Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\New folder\\1-2024-00221 VIE Notification of paying granting fee.pdf",
+      "sha256": "4c1531c0438c3cc2f1608e5adc4a4f98ef4f811bc5fb1df8ee5c3c5c3bfc35e4",
+      "bytes": 211505
+    },
+    {
+      "fixture": "softip_invitation_patent_20261025/source/2-2023-00728 [VIE] Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\New folder\\2-2023-00728 [VIE] Notification of paying granting fee.pdf",
+      "sha256": "6a00e414e964b0903c4a75b2275dd92c77a48097c2916be4cca011bba23aa6ac",
+      "bytes": 223598
+    },
+    {
+      "fixture": "reference_english/2-2025-00578 E Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\New folder\\2-2025-00578 E Notification of paying granting fee.pdf",
+      "sha256": "5c71fb107a85706215b96dc4204f70389d54d2da5cc753c754b8752f3b3b6978",
+      "bytes": 191738
+    },
+    {
+      "fixture": "softip_invitation_20261025/source/3-2025-00768 [VN] Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\3-2025-00768 [VN] Notification of paying granting fee.pdf",
+      "sha256": "fc3ae14da5cde841b8f2a8e0665094da3d1749d30a2a690bfe03799672880d64",
+      "bytes": 214641
+    },
+    {
+      "fixture": "softip_invitation_20261025/source/3-2025-02835 Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\3-2025-02835 Notification of paying granting fee.pdf",
+      "sha256": "70742e9936ad6b31994dbc50490516912fd39a8fbf7ddd9f94710160327f2954",
+      "bytes": 213382
+    },
+    {
+      "fixture": "softip_invitation_20261025/source/3-2025-03393 Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\3-2025-03393 Notification of paying granting fee.pdf",
+      "sha256": "1cf964fe15f7344dfc44de5b77435798e17ec641c2294eb3d55bf5901fbb1224",
+      "bytes": 214984
+    },
+    {
+      "fixture": "softip_invitation_20261025/source/3-2025-03395 Notification of paying granting fee.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\dong phí\\3-2025-03395 Notification of paying granting fee.pdf",
+      "sha256": "8b3c579371e65d643c85ee2e285cbb8b2eb4a2d1bcd239222ca8f84977b447f0",
+      "bytes": 214239
+    },
+    {
+      "fixture": "softip_design_granting_20261024/source/42392 [VN] Design Patent.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Granting KDCN\\42392 [VN] Design Patent.pdf",
+      "sha256": "dc4f64910e4219ff0dbe78538ba81fb8ddca0dc2c1d1bc9796a666cf5307de6d",
+      "bytes": 1197814
+    },
+    {
+      "fixture": "softip_design_granting_20261024/source/45341 [VN] Design Patent.pdf",
+      "source": "C:\\Users\\ADMIN\\Desktop\\template\\Granting KDCN\\45341 [VN] Design Patent.pdf",
+      "sha256": "181d79bdf654f2f00219d6f5337c6b05ae324207d1db78bddff9d427a5bea816",
+      "bytes": 4035470
+    },
+    {
+      "fixture": "softip_design_granting_20261024/qa/42392-reviewed.json",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\phase1_source_regression\\generated\\design_granting\\42392\\42392_20261103_211426_85828201\\du-lieu-doi-chieu.json",
+      "sha256": "0c6310c09cf598e6343acb89609670cae74a62ddd6750f3aeb0ae1349816e7be",
+      "bytes": 4778
+    },
+    {
+      "fixture": "softip_design_granting_20261024/qa/45341-reviewed.json",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\phase1_source_regression\\generated\\design_granting\\45341\\45341_20261103_211432_38c24da3\\du-lieu-doi-chieu.json",
+      "sha256": "e35b1e5056e84a9f373f0e3950bb9a9d4ceb8a723db35a099c92e0751dd66288",
+      "bytes": 7040
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/Patent No. 62175.pdf",
+      "source": "Google Drive: https://drive.google.com/file/d/1qfIMDiaM7k-0ylqo_LeMJXchm4pDm4pd/view",
+      "sha256": "fbc8a0f11d3f3c67bed30d284a1d05f0884aef2edbc539588d6fda675a869951",
+      "bytes": 850350
+    },
+    {
+      "fixture": "scan_ocr/input/filing.pdf",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\scan_ocr\\input\\filing.pdf",
+      "sha256": "1928e97584ec450f5a77bef67e1f038b86e3fe2849ab1414fb3657b850627c39",
+      "method": "retained raster QA sample derived from original Desktop/template PDF"
+    },
+    {
+      "fixture": "scan_ocr/input/utility.pdf",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\scan_ocr\\input\\utility.pdf",
+      "sha256": "a15abfc3268bb308f052c0a0504b0681602eb4c75632ca6a7eda7ca64ebb7950",
+      "method": "retained raster QA sample derived from original Desktop/template PDF"
+    },
+    {
+      "fixture": "scan_ocr/input/design-filing.pdf",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\scan_ocr\\input\\design-filing.pdf",
+      "sha256": "da985d335a651cb47042972d13bf43ccdd2e93768af23ce0d833a4ba9183cd2c",
+      "method": "retained raster QA sample derived from original Desktop/template PDF"
+    },
+    {
+      "fixture": "scan_ocr/input/invitation.pdf",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\scan_ocr\\input\\invitation.pdf",
+      "sha256": "f31d0c341701f687e33f2b28e24b2a833ed1ac691d9dc61269fbcc1dc378d9ca",
+      "method": "retained raster QA sample derived from original Desktop/template PDF"
+    },
+    {
+      "fixture": "scan_ocr/61864-source.pdf",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\scan_ocr\\61864-source.pdf",
+      "sha256": "65c15638931715b0140488f198bec13e21b800c8f680577859b3167b4269bee8"
+    },
+    {
+      "fixture": "publication_05840/source.pdf",
+      "source": "C:\\Users\\ADMIN\\Documents\\ChatGPT\\04 – IT & Company Systems\\work\\softip_ui01_20261103\\qa\\publication_05840_real\\source.pdf",
+      "sha256": "78cbdb884915d45a2f9ae9858a7485d7b1f98838299a388bc0e920a65ba83378"
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/qa/user-title.txt",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "95034234a00b267288fce47316c7d3cf3d97fcb1ff1484272f36b2076ed53345",
+      "bytes": 162
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/abstract.docx",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "8670ea67a664a621feb8a04874515add2a0eb73aa1bd3976f7228b0ce0818c5d",
+      "bytes": 36659
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/abstract.pdf",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "69cff501856c9468544d8809200a8617f4e627b767ebe8d90b174ab9cb7771f2",
+      "bytes": 1540
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/figure.pdf",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "74e4d10e660eebe3fed118efee3cd076fbdee493ae22695a868e13be1a743b1c",
+      "bytes": 1537
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/figure.png",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "e7ff8c64e446ffa9cce5f3ecbbe10ef4381a7b1046e7144a880b1c1544404a91",
+      "bytes": 3074
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/invalid-summary.pdf",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "e2d22f755d25fe33ce85ab832629b271365e8fac51136007690ea55bc45a0dba",
+      "bytes": 2055
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/specification.doc",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "7e665b78fcfb23827ada602453ed9889a57122a25d4ef5c97bbc27057002c3ac",
+      "bytes": 81920
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/specification.docx",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "20b7bd9d3bb1295c99bf5fa69f260ebf6bef277768e8aa54d6f262c0c31b8204",
+      "bytes": 36742
+    },
+    {
+      "fixture": "softip_v2_1_9_reference_layout_20261029/source/annex-tests/specification.pdf",
+      "source": "Google Drive SoftIP_v2.1.9/source/annex-tests or qa/user-title.txt",
+      "sha256": "50dad19b2a9399b7c5528f03c76ca53a5081b8107e72dc691f14c518cc2d85a6",
+      "bytes": 2044
+    }
+  ],
+  "reconstructed_oracles": {
+    "softip_filing_exe_20261023/inputs.json": "Manifest of nine preserved original PDFs; paths are relative and rebased by fixture_support.py.",
+    "softip_design_filing_20261024/test_design_filing.py": "Static verified values from page 1 and continuation page 4 of 00428; page 1 of 02879 and 02882.",
+    "softip_invitation_patent_20261025/test_all.py": "Printed labels in seven original notices; see EXPECTED_PROVENANCE.json.",
+    "softip_v2_0_2_design45943_20261026/qa": "Raw ocr_pages and source_pages retained in original reviewed QA JSON exports."
+  }
+}
