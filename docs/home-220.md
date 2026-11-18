@@ -61,7 +61,7 @@ Chi tiết trong `Evidence/word_results.json`, hai bộ file tại `Evidence/Wor
 
 ## Bản chạy và rollback
 
-Bản one-dir có **2.269 file, 552.202.733 byte**. Giữ nguyên cả thư mục `SoftIP`
+Bản one-dir sau tinh chỉnh có **2.269 file, 552.203.584 byte**. Giữ nguyên cả thư mục `SoftIP`
 và `_internal`. Mở bằng `Chay_thu_SoftIP_2.2.0.cmd`: script tạo profile thử
 riêng, dùng cache license hợp lệ của chính máy đó và giữ nguyên kiểm tra license.
 Không đóng app đang dùng, không ghi đè cài đặt chính hoặc cấu hình cập nhật thật.
@@ -74,3 +74,10 @@ Nguồn ở nhánh `feature/home-launcher-220`; thay đổi UI tại commit `074
 Rollback nguồn bằng `git revert 0746213` sau khi xử lý/lưu thay đổi đang làm;
 bản nguồn trước sửa còn trong `qa/home220/ui_before_2131.zip`. Không cần rollback
 máy thật vì chưa thay bản cài. Vùng QA cũ và các dữ liệu người dùng không bị dọn.
+
+Theo phản hồi tiếp theo của anh, bố cục trang chủ đã được mở rộng và đưa lên
+cao hơn; bộ chọn loại hồ sơ thành một hàng riêng. Phần bổ sung chỉ sửa
+`home-launcher.css` tại commit `6bbf58f`; EXE và các tài nguyên nghiệp vụ giữ
+nguyên hash. Xem `home-220-refinement.md` và `Evidence/Refinement` để biết kết
+quả kiểm tra mới. Các log regression và Word phía trên thuộc lượt kiểm tra
+2.2.0 trước tinh chỉnh CSS; không tính chúng là các lượt vừa chạy lại.
