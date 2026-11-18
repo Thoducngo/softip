@@ -84,6 +84,9 @@ class DirectoryInstaller(Installer):
         has_internal=(target.parent/'_internal').exists()
         if manifest['updater_protocol']!=2 or not install_allowed(current,manifest['version'],2,has_internal=has_internal):
             raise InstallError('Không cho phép hạ cấp hoặc cài lại cùng phiên bản ngoài bước chuyển đổi 2.1.31.')
+        if current=='2.1.31' and not has_internal:
+            from transition_prepare import require_preparation
+            require_preparation(target,bridge_sha256=sha256_file(target))
         verify_payload(Path(job['staged_exe']),manifest)
         if has_internal:verify_tree(target.parent,current,check_exe=self.check_exe,installed=True)
         area=self._area(target)
@@ -112,7 +115,14 @@ class DirectoryInstaller(Installer):
                 'new_version':manifest['version'],'restart_args':args}
             # Capture the known original release without changing the legacy backup.
             legacy=transaction_paths(target)['backup']
-            if current=='2.1.31' and not has_internal and legacy.is_file() and sha256_file(legacy)==ORIGINAL_2130_HASH:
+            transition = current=='2.1.31' and not has_internal
+            if transition:
+                from transition_prepare import require_preparation
+                preparation=require_preparation(target,bridge_sha256=journal['old']['SoftIP.exe'])
+                if not legacy.is_file() or sha256_file(legacy)!=preparation['original_sha256']:
+                    raise InstallError('Backup protocol 1 không khớp biên bản chuẩn bị. Không chuyển sang one-dir.')
+                if preparation['original_sha256']!=ORIGINAL_2130_HASH:
+                    raise InstallError('Bản gốc 2.1.30 khác bản đã kiểm chứng; giữ nguyên để kiểm tra.')
                 shutil.copy2(legacy,run/'original-2.1.30.exe');journal['original_2130']=True
             child=None;committed=False
             try:
@@ -120,6 +130,7 @@ class DirectoryInstaller(Installer):
                 self._copy_verified(target,backup/'SoftIP.exe',journal['old']['SoftIP.exe'])
                 self._record(area,journal,'moving_old_internal')
                 if has_internal:_move(target.parent/'_internal',backup/'_internal')
+                self._point('old_internal_moved')
                 self._record(area,journal,'placing_internal')
                 _move(stage/'_internal',target.parent/'_internal')
                 self._record(area,journal,'placing_exe')
@@ -134,6 +145,9 @@ class DirectoryInstaller(Installer):
                 atomic_json(area/'last.json',journal)
                 (area/'journal.json').unlink()
                 health.unlink(missing_ok=True)
+                if transition:
+                    from transition_prepare import finish_transition
+                    finish_transition(target)
                 return {'ok':True,'version':manifest['version'],'backup':str(backup),'area':str(area)}
             except Exception as exc:
                 if committed:raise InstallError('Đã cài và mở thành công; nhật ký cần được kiểm tra, không hạ cấp bản đang chạy.') from exc

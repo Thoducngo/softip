@@ -121,4 +121,32 @@ DirectoryInstaller(public_key_b64=sys.argv[2],check_exe=False,wait=lambda *_:Non
         finally:
             if child.poll() is None:child.kill();child.wait()
 
+    def test_real_termination_in_the_gap_between_internal_renames(self):
+        old=self.root/'old';(old/'_internal').mkdir(parents=True)
+        (old/'SoftIP.exe').write_bytes(b'2.1.30');(old/'_internal'/'old.dll').write_bytes(b'old-library')
+        write_inventory(old,'2.1.30');shutil.copytree(old/'_internal',self.install/'_internal')
+        marker=self.root/'in-rename-gap'
+        source="""
+import sys,time
+from pathlib import Path
+from update_directory_install import DirectoryInstaller
+def checkpoint(state):
+    if state=='old_internal_moved':
+        Path(sys.argv[3]).write_text('old renamed; new absent')
+        while True:time.sleep(1)
+DirectoryInstaller(public_key_b64=sys.argv[2],check_exe=False,wait=lambda *_:None,
+    version=lambda p:p.read_text(),checkpoint=checkpoint).install(Path(sys.argv[1]))
+"""
+        child=subprocess.Popen([sys.executable,'-c',source,str(self.job),self.public,str(marker)])
+        try:
+            deadline=time.monotonic()+15
+            while not marker.exists() and child.poll() is None and time.monotonic()<deadline:time.sleep(.02)
+            self.assertTrue(marker.exists());self.assertFalse((self.install/'_internal').exists())
+            child.kill();child.wait(timeout=10)
+            result=self.installer().recover(self.target,[],restart=False)
+            self.assertTrue(result['restored']);self.assertEqual((self.install/'_internal/old.dll').read_bytes(),b'old-library')
+            self.assertEqual(self.target.read_bytes(),b'2.1.30');self.unchanged()
+        finally:
+            if child.poll() is None:child.kill();child.wait()
+
 if __name__=='__main__':unittest.main()

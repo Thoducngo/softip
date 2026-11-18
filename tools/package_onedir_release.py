@@ -9,7 +9,7 @@ from update_bundle import write_inventory, verify_tree
 from update_protocol import manifest_bytes, sha256_file, verify_manifest, verify_payload
 from update_trust import DATABASE_CONTRACT, PUBLIC_KEY_B64
 
-def package(onedir, bootstrap, destination, signing_module):
+def package(onedir, bootstrap, destination, signing_module, prepare_tool=None):
     destination=Path(destination).resolve()
     # Review package must not overwrite an installation or a live LAN channel.
     if destination.exists():raise FileExistsError('Choose a new review-only destination.')
@@ -22,6 +22,10 @@ def package(onedir, bootstrap, destination, signing_module):
     destination.mkdir(parents=True)
     app=destination/'SoftIP';shutil.move(str(onedir),app)
     write_inventory(app,APP_VERSION);verify_tree(app,APP_VERSION)
+    if prepare_tool:
+        (destination/'Tools').mkdir()
+        shutil.copy2(prepare_tool,destination/'Tools/Prepare-OnedirTransition.exe')
+        shutil.copy2(app/'_internal/update_runtime/SoftIPUpdater.exe',destination/'Tools/SoftIPUpdater.exe')
     update=destination/'Update';(update/'onedir').mkdir(parents=True)
     shutil.move(str(bootstrap),update/'SoftIP.exe')
     payload=update/'onedir'/'SoftIP.zip'
@@ -32,7 +36,7 @@ def package(onedir, bootstrap, destination, signing_module):
         p=channel/filename
         data=dict(app_id='SoftIP',manifest_format=1,updater_protocol=protocol,version=APP_VERSION,
             filename=filename,size=p.stat().st_size,sha256=sha256_file(p),
-            notes='SoftIP 2.1.31: chuyển sang bộ chạy thư mục; giữ nguyên xử lý tài liệu và dữ liệu.',
+            notes='SoftIP 2.1.31 one-dir. Admin chạy Prepare-OnedirTransition trên từng máy trước khi bấm cập nhật. Chưa phát hành, chỉ dùng bộ chờ duyệt.',
             database_contract=DATABASE_CONTRACT,released_at=datetime.now(timezone.utc).isoformat())
         raw=manifest_bytes(data);signature=base64.b64encode(key.sign(raw))+b'\n'
         verify_manifest(raw,signature);verify_payload(p,data)
@@ -46,5 +50,5 @@ def package(onedir, bootstrap, destination, signing_module):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--onedir',required=True);p.add_argument('--bootstrap',required=True)
-    p.add_argument('--destination',required=True);p.add_argument('--signing-module',required=True)
-    a=p.parse_args();package(a.onedir,a.bootstrap,a.destination,a.signing_module)
+    p.add_argument('--destination',required=True);p.add_argument('--signing-module',required=True);p.add_argument('--prepare-tool')
+    a=p.parse_args();package(a.onedir,a.bootstrap,a.destination,a.signing_module,a.prepare_tool)

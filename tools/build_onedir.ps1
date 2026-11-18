@@ -11,6 +11,8 @@ if ($LASTEXITCODE) { throw 'Build dependency check failed. No implicit installat
 & $Python -m PyInstaller --noconfirm --distpath "$BuildRoot/updater" --workpath "$BuildRoot/work-updater" SoftIPUpdater.spec
 if ($LASTEXITCODE) { throw 'Updater build failed' }
 Copy-Item -LiteralPath "$BuildRoot/updater/SoftIPUpdater.exe" -Destination 'app/update_runtime/SoftIPUpdater.exe'
+& $Python -m PyInstaller --noconfirm --distpath "$BuildRoot/prepare" --workpath "$BuildRoot/work-prepare" Prepare-OnedirTransition.spec
+if ($LASTEXITCODE) { throw 'Preparation tool build failed' }
 foreach ($packageMode in @('onedir','bootstrap')) {
     $env:SOFTIP_PACKAGE_MODE=$packageMode
     & $Python -m PyInstaller --noconfirm --distpath "$BuildRoot/$packageMode" --workpath "$BuildRoot/work-$packageMode" SoftIP.spec
