@@ -20,4 +20,14 @@ class FixturePortabilityTests(unittest.TestCase):
             path=Path(record['local']);path.relative_to(FIXTURES)
             self.assertTrue(path.read_bytes().startswith(b'%PDF'))
 
+    def test_notice_oracles_stop_at_the_next_printed_field(self):
+        records=json.loads((FIXTURES/'EXPECTED_PROVENANCE.json').read_text('utf-8'))
+        self.assertEqual(len(records),7)
+        for record in records:
+            with self.subTest(case=record['case']):
+                self.assertNotIn('Ngày ưu tiên',record['values']['title_vn'])
+        titles={r['case']:r['values']['title_vn'] for r in records}
+        self.assertEqual(titles['3-2025-00768'],'TÃ LÓT')
+        self.assertEqual(titles['3-2025-02835'],'ĐẾ GIÀY')
+
 if __name__=='__main__':unittest.main()
