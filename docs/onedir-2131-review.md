@@ -2,6 +2,9 @@
 
 **Chưa nghiệm thu. Không phát hành hoặc chép vào thư mục cập nhật thật.**
 
+Báo cáo này ghi nhận prototype trước hai quyết định bổ sung. Kết quả hoàn thiện
+và các giới hạn còn lại được ghi riêng trong `onedir-2131-final-review.md`.
+
 Bản thử one-dir mở nhanh hơn và đã chạy được đường nâng cấp, rollback trên bản
 sao máy con. Em dừng vì đường chuyển đổi vẫn vướng giới hạn chỉ được thay hai
 đối tượng trong thư mục cài. Bộ kiểm thử cũ cũng đang thiếu dữ liệu tham chiếu.
@@ -73,7 +76,8 @@ bị updater khác trên máy con trước khi tiếp tục.
 
 ## Kiểm thử, phần chưa đạt và mã nguồn
 
-Chạy nguyên bộ `unittest discover`: 77 bài được ghi nhận, 71 bài đạt; có 8 lỗi,
+Đính chính số học theo log: `Ran 77`, `errors=8`, tức 69 bài đạt, không phải 71.
+Chạy nguyên bộ `unittest discover`: 77 bài được ghi nhận, 69 bài đạt; có 8 lỗi,
 gồm 6 lỗi ở test/import và 2 lỗi khởi tạo lớp test. Nguyên nhân là thiếu các
 fixture cũ: `softip_filing_exe_20261023/inputs.json`,
 `softip_design_filing_20261024/test_design_filing.py`, các PDF D03 và dữ liệu liên
