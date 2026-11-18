@@ -80,4 +80,13 @@ class TransitionPreparationTests(unittest.TestCase):
         variant=Path(str(self.target).upper()) if os.name=='nt' else self.target
         self.assertEqual(require_preparation(variant,home=self.home)['state'],'prepared')
 
+    def test_cli_result_never_overwrites_an_existing_user_file(self):
+        from unittest.mock import patch
+        import prepare_onedir_main
+        output=self.install/'Invitation/user.docx';original=output.read_bytes()
+        args=['Prepare-OnedirTransition','--target',str(self.target),'--manifest',str(self.manifest),'--result',str(output)]
+        with patch.object(sys,'argv',args),patch.object(prepare_onedir_main,'prepare_transition',return_value={'archive':str(self.root),'state':'prepared'}) as prepare:
+            with self.assertRaises(SystemExit):prepare_onedir_main.main()
+        self.assertEqual(output.read_bytes(),original);prepare.assert_not_called()
+
 if __name__=='__main__':unittest.main()

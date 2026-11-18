@@ -6,6 +6,12 @@ import json
 from pathlib import Path
 import sys
 from transition_prepare import prepare_transition, assert_idle
+from update_protocol import safe_local_path
+
+def write_result(path, result):
+    # Diagnostic output is create-only, just like the preparation archives.
+    with path.open('x', encoding='utf-8') as stream:
+        json.dump(result, stream, ensure_ascii=False, indent=2)
 
 def choose(title, filter_text):
     class OpenFileName(ctypes.Structure):
@@ -30,7 +36,12 @@ def main():
     parser.add_argument('--target');parser.add_argument('--manifest');parser.add_argument('--result')
     parser.add_argument('--recover',action='store_true')
     args=parser.parse_args();interactive=not args.target
+    result_path=None
     try:
+        if args.result:
+            candidate=safe_local_path(args.result)
+            if candidate.exists():raise FileExistsError('Tệp kết quả đã tồn tại; hãy chọn tên tệp mới.')
+            result_path=candidate
         target=Path(args.target) if args.target else choose('Chọn SoftIP.exe trên máy này','SoftIP.exe\0SoftIP.exe\0\0')
         if target is None:return
         if args.recover:
@@ -42,10 +53,12 @@ def main():
             if manifest is None:return
             result=prepare_transition(target,manifest)
             message='Đã chuẩn bị xong. Anh mở lại SoftIP 2.1.30 rồi bấm cập nhật.\nKho lưu trữ: '+result['archive']
-        if args.result:Path(args.result).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+        if result_path:write_result(result_path,result)
         if interactive:ctypes.windll.user32.MessageBoxW(None,message,'Prepare-OnedirTransition',0x40)
     except Exception as exc:
-        if args.result:Path(args.result).write_text(json.dumps({'ok':False,'error':str(exc)},ensure_ascii=False),encoding='utf-8')
+        if result_path:
+            try:write_result(result_path,{'ok':False,'error':str(exc)})
+            except OSError:pass  # Never replace another file, including a raced creation.
         if interactive:ctypes.windll.user32.MessageBoxW(None,str(exc),'Prepare-OnedirTransition',0x10)
         raise SystemExit(1)
 
