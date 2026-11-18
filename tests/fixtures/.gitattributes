@@ -1,0 +1,5 @@
+* -text
+*.pdf -diff
+*.doc -diff
+*.docx -diff
+*.png -diff
