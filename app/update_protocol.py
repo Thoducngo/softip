@@ -83,13 +83,15 @@ def verify_manifest(
         raise UpdateError("MANIFEST", "Tệp thông tin bản cập nhật không đọc được.") from exc
     if not isinstance(data, dict) or data.keys() != MANIFEST_KEYS:
         raise UpdateError("MANIFEST", "Thông tin bản cập nhật thiếu trường hoặc có trường không được hỗ trợ.")
-    if data["app_id"] != "SoftIP" or data["filename"] != "SoftIP.exe":
+    if data["app_id"] != "SoftIP":
         raise UpdateError("MANIFEST", "Bản cập nhật không dành cho SoftIP hoặc tên tệp không hợp lệ.")
-    for field in ("manifest_format", "updater_protocol"):
-        if type(data[field]) is not int or data[field] != 1:
-            raise UpdateError("PROTOCOL", "Bản cập nhật dùng định dạng chưa được hỗ trợ.")
-    if data["updater_protocol"] != UPDATE_PROTOCOL:
+    if type(data['manifest_format']) is not int or data['manifest_format'] != 1:
+        raise UpdateError('PROTOCOL', 'Bản cập nhật dùng định dạng chưa được hỗ trợ.')
+    protocol = data['updater_protocol']
+    if type(protocol) is not int or protocol not in (1, 2):
         raise UpdateError("PROTOCOL", "Anh cần cập nhật Updater trước khi dùng bản phát hành này.")
+    if data['filename'] != {1: 'SoftIP.exe', 2: 'SoftIP.zip'}[protocol]:
+        raise UpdateError('MANIFEST', 'Tên tệp không khớp định dạng cập nhật đã ký.')
     target_version = version_tuple(data["version"])
     if current_version is not None and target_version < version_tuple(current_version):
         raise UpdateError("DOWNGRADE", "SoftIP không cho phép tự động hạ cấp phiên bản.")
@@ -171,7 +173,12 @@ def verify_payload(path: Path | str, manifest: dict) -> None:
             raise UpdateError("SIZE", "Dung lượng tệp cập nhật không khớp. Anh kiểm tra lại bản phát hành.")
         if sha256_file(value) != manifest["sha256"]:
             raise UpdateError("HASH", "Tệp cập nhật bị thay đổi hoặc tải chưa đủ (SHA-256 không khớp).")
-        check_pe(value)
+        if manifest['updater_protocol'] == 1:
+            check_pe(value)
+        else:
+            import zipfile
+            if not zipfile.is_zipfile(value):
+                raise UpdateError('PAYLOAD', 'Gói cập nhật thư mục không phải tệp ZIP hợp lệ.')
     except UpdateError:
         raise
     except OSError as exc:
