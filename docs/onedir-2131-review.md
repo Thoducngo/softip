@@ -123,3 +123,10 @@ thật vì chưa cài hoặc phát hành bản thử lên đó.
 Bằng chứng: `source_gate.json`, `baseline_startup.json`, `onedir_startup.json`,
 `regression.log`, `update_tests_final.log`, `migration_before.json`,
 `migration_result.json`, `final_audit.json` trong `qa/onedir_2131`.
+
+Các thư mục build và hai bản sao thử chiếm tổng dung lượng logic 8.030.498.597
+byte. Đã lập danh sách 12 đường dẫn tại `qa/onedir_2131/own_cleanup_plan.json`,
+kiểm tra chúng thuộc vùng thử và không có tiến trình app đang chạy. Tuy nhiên,
+thao tác xóa bị hệ thống duyệt tự động từ chối với thông báo `blocked by policy`,
+không có lý do chi tiết. **Chưa xóa các thư mục này.** Danh sách chỉ gồm dữ liệu
+build và bản sao vừa tạo, không có thư mục cài thật hoặc share thật.
