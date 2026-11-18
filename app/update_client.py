@@ -132,6 +132,11 @@ class UpdateManager:
         self.shutdown = shutdown
         self.activity = activity or UpdateActivity()
         self.target = Path(target or sys.executable).absolute()
+        frozen = bool(getattr(sys, 'frozen', False))
+        self.bundle_layout = frozen and (self.target.parent / '_internal').is_dir()
+        self.bootstrap = (frozen and APP_VERSION == '2.1.31' and not self.bundle_layout
+                          and Path(getattr(sys, '_MEIPASS', '')).name.startswith('_MEI'))
+        self.payload_share = None
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.RLock()
         self.thread = None
@@ -197,6 +202,28 @@ class UpdateManager:
 
     def auto_check(self):
         if self.config["auto_check"] and self.config["share_path"]:
+            if self.bootstrap:
+                # Finish the legacy transaction (including health) before handoff.
+                from update_install import journal_path
+                deadline = time.monotonic() + 90
+                while journal_path(self.target).exists():
+                    if time.monotonic() >= deadline:
+                        return
+                    time.sleep(.2)
+                self.check()
+                worker = self.thread
+                worker.join(self.CHECK_TIMEOUT + 1)
+                with self.lock:
+                    migrate = (self.info['state'] == 'available' and self.manifest
+                               and self.manifest.get('updater_protocol') == 2
+                               and self.manifest['version'] == APP_VERSION)
+                if migrate:
+                    try:
+                        self.install()
+                    except UpdateError:
+                        # A user task may already have started; retain normal UI retry.
+                        pass
+                return
             self.check()
 
     def _start(self, function):
@@ -272,6 +299,8 @@ class UpdateManager:
         timer.start()
         try:
             share = Path(self.config["share_path"])
+            if self.bundle_layout or self.bootstrap:
+                share = share / 'onedir'
             raw = _read_share_file(share / "version.json", MAX_MANIFEST_BYTES + 1)
             signature = _read_share_file(share / "version.json.sig", 129)
             manifest = verify_manifest(raw, signature, APP_VERSION)
@@ -279,7 +308,10 @@ class UpdateManager:
                 if serial != self.serial:
                     return
                 self.manifest, self.raw, self.signature = manifest, raw, signature
-                newer = version_tuple(manifest["version"]) > version_tuple(APP_VERSION)
+                self.payload_share = share
+                from update_bundle import install_allowed
+                newer = install_allowed(APP_VERSION, manifest['version'], manifest.get('updater_protocol', 1),
+                                        has_internal=self.bundle_layout)
                 self.info.update(state="available" if newer else "current", code="", progress=0,
                                  message="Có bản cập nhật mới." if newer else "Anh đang dùng phiên bản mới nhất trong thư mục cập nhật.")
         except Exception as exc:
@@ -302,7 +334,9 @@ class UpdateManager:
         with self.lock:
             if self.info["state"] != "available" or not self.manifest:
                 raise UpdateError("STATE", "Anh kiểm tra phiên bản mới trước khi cập nhật.")
-            if version_tuple(self.manifest["version"]) <= version_tuple(APP_VERSION):
+            from update_bundle import install_allowed
+            if not install_allowed(APP_VERSION, self.manifest['version'], self.manifest['updater_protocol'],
+                                   has_internal=self.bundle_layout):
                 raise UpdateError("DOWNGRADE", "Chỉ cài bản mới hơn phiên bản đang chạy.")
             if self.thread and self.thread.is_alive():
                 raise UpdateError("BUSY", "Đang xử lý bản cập nhật. Anh đợi thao tác hoàn tất.")
@@ -373,9 +407,9 @@ class UpdateManager:
             folder.mkdir(parents=True)
             (folder / "version.json").write_bytes(self.raw)
             (folder / "version.json.sig").write_bytes(self.signature)
-            staged = folder / "SoftIP.exe"
+            staged = folder / manifest['filename']
             count = 0
-            with (Path(self.config["share_path"]) / "SoftIP.exe").open("rb") as source, staged.open("xb") as output:
+            with ((self.payload_share or Path(self.config['share_path'])) / manifest['filename']).open("rb") as source, staged.open("xb") as output:
                 while True:
                     if not self._still(serial):
                         raise UpdateError("CANCELLED", "Đã dừng bản tải chưa hoàn tất.")
@@ -401,7 +435,7 @@ class UpdateManager:
                 refs.append(parent)
             updater = self._runtime_updater()
             ready = folder / "updater-ready.json"
-            job = {"schema": 1, "target": str(target), "staged_exe": str(staged),
+            job = {"schema": manifest['updater_protocol'], "target": str(target), "staged_exe": str(staged),
                    "manifest": str(folder / "version.json"), "signature": str(folder / "version.json.sig"),
                    "current_version": APP_VERSION, "wait_pids": refs,
                    "health_dir": str(folder), "ready_file": str(ready),
@@ -476,12 +510,14 @@ def recover_before_startup() -> bool:
     if not getattr(sys, "frozen", False) or os.name != "nt":
         return False
     from update_install import recovery_needed, process_identity
+    from update_directory_install import bundle_recovery_needed
     target = Path(sys.executable).absolute()
-    if not recovery_needed(target):
+    bundle_recovery = bundle_recovery_needed(target)
+    if not bundle_recovery and not recovery_needed(target):
         return False
     manager = UpdateManager(lambda: None)
     updater = manager._runtime_updater()
-    command = [str(updater), "--recover", str(target)]
+    command = [str(updater), '--recover-bundle' if bundle_recovery else '--recover', str(target)]
     for pid in [os.getpid(), os.getppid()]:
         identity = process_identity(pid)
         if identity and Path(identity.get("image", "")).resolve() == target.resolve():

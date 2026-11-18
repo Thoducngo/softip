@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
+import os
 import ssl
 from PyInstaller.utils.hooks import collect_all
 
@@ -32,11 +33,15 @@ a = Analysis([str(APP_DIR / "unified_app.py")], pathex=[str(APP_DIR)],
     hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=["tkinter"],
     noarchive=False, optimize=0)
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="SoftIP",
+bootstrap = os.environ.get('SOFTIP_PACKAGE_MODE', 'onedir') == 'bootstrap'
+exe = EXE(pyz, a.scripts, *( [a.binaries, a.datas, []] if bootstrap else [[]] ),
+    exclude_binaries=not bootstrap, name="SoftIP", contents_directory='_internal',
     version=str(Path(SPECPATH) / "version_info.txt"),
     icon=str(APP_DIR / "assets" / "softip-ribbon-s.ico"),
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
     upx_exclude=[], runtime_tmpdir=None, console=False,
     disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
     codesign_identity=None, entitlements_file=None)
+if not bootstrap:
+    coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='SoftIP')
 

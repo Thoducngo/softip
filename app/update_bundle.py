@@ -76,8 +76,18 @@ def write_inventory(root: Path, version: str) -> dict:
     (root/INVENTORY).write_text(json.dumps(data,sort_keys=True,indent=2)+'\n',encoding='utf-8')
     return data
 
-def verify_tree(root: Path, version: str, *, check_exe: bool=True) -> dict:
-    files=tree_files(root)
+def owned_files(root: Path) -> dict[str, Path]:
+    """Never enumerate work products that share the installation directory."""
+    exe=safe_local_path(root/'SoftIP.exe')
+    result={'SoftIP.exe':exe} if exe.is_file() else {}
+    internal=safe_local_path(root/'_internal')
+    if internal.exists():
+        if not internal.is_dir():raise UpdateError('PATH','_internal không phải thư mục.')
+        result.update({'_internal/'+n:p for n,p in tree_files(internal).items()})
+    return result
+
+def verify_tree(root: Path, version: str, *, check_exe: bool=True, installed: bool=False) -> dict:
+    files=owned_files(root) if installed else tree_files(root)
     try:
         index=files[INVENTORY]
         if index.stat().st_size>8*1024**2:raise ValueError('inventory too large')
@@ -102,7 +112,7 @@ def verify_tree(root: Path, version: str, *, check_exe: bool=True) -> dict:
         raise UpdateError('BUNDLE','Bộ cài thiếu tệp, bị thay đổi hoặc không khớp phiên bản đã ký.') from exc
     return data
 
-def extract_verified(payload: Path, manifest: dict, destination: Path) -> dict:
+def extract_verified(payload: Path, manifest: dict, destination: Path, *, check_exe: bool=True) -> dict:
     verify_payload(payload,manifest)
     safe_local_path(destination)
     if destination.exists():raise UpdateError('PATH','Thư mục staging phải là thư mục mới.')
@@ -116,4 +126,4 @@ def extract_verified(payload: Path, manifest: dict, destination: Path) -> dict:
                 import shutil
                 shutil.copyfileobj(source,output,1024*1024)
                 output.flush();os.fsync(output.fileno())
-    return verify_tree(destination,manifest['version'])
+    return verify_tree(destination,manifest['version'],check_exe=check_exe)
