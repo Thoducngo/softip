@@ -89,4 +89,15 @@ class TransitionPreparationTests(unittest.TestCase):
             with self.assertRaises(SystemExit):prepare_onedir_main.main()
         self.assertEqual(output.read_bytes(),original);prepare.assert_not_called()
 
+    def test_cli_refuses_an_incomplete_protocol2_transaction_before_archiving(self):
+        from unittest.mock import patch
+        import prepare_onedir_main
+        from update_directory_install import area_for
+        area=area_for(self.target);area.mkdir();(area/'journal.json').write_text('{}')
+        args=['Prepare-OnedirTransition','--target',str(self.target),'--manifest',str(self.manifest)]
+        with patch.object(sys,'argv',args),patch.object(prepare_onedir_main,'prepare_transition') as prepare:
+            with self.assertRaises(SystemExit):prepare_onedir_main.main()
+        prepare.assert_not_called()
+        for path in (self.paths['backup'],self.paths['lock']):self.assertEqual(path.read_bytes(),self.before[path.name])
+
 if __name__=='__main__':unittest.main()

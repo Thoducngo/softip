@@ -51,6 +51,9 @@ def main():
         else:
             manifest=Path(args.manifest) if args.manifest else choose('Chọn version.json của bộ chuyển đổi 2.1.31','version.json\0version.json\0\0')
             if manifest is None:return
+            from update_directory_install import bundle_recovery_needed
+            if bundle_recovery_needed(target):
+                raise RuntimeError('Có giao dịch protocol 2 chưa hoàn tất. Anh phục hồi journal trước khi chuẩn bị chuyển đổi.')
             result=prepare_transition(target,manifest)
             message='Đã chuẩn bị xong. Anh mở lại SoftIP 2.1.30 rồi bấm cập nhật.\nKho lưu trữ: '+result['archive']
         if result_path:write_result(result_path,result)
