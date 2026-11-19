@@ -5,12 +5,15 @@ import queue
 import sys
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 
 import onedir_publisher as publisher
 from update_protocol import UpdateError, version_tuple
 
-TOOL_VERSION = '1.1.0'
+TOOL_VERSION = '1.1.1'
+DOCUMENTS = Path.home() / 'Documents'
+RELEASE_SOURCE = DOCUMENTS / 'SoftIP-Tools' / 'BanMoi'
+RELEASE_SHARE = DOCUMENTS / 'SoftIP-Update'
 ASSETS = (Path(sys._MEIPASS) if getattr(sys, 'frozen', False)
           else Path(__file__).resolve().parents[1] / 'app') / 'assets'
 
@@ -25,15 +28,11 @@ class ServerTool:
         self.events = queue.Queue()
         self.busy = False
         self.checked = None
-        self.source = tk.StringVar()
-        self.share = tk.StringVar(value=str(Path.home() / 'Documents/SoftIP-Update'))
         self.current = tk.StringVar(value='—')
         self.bridge = tk.StringVar(value='—')
         self.selected = tk.StringVar(value='—')
         self.status = tk.StringVar(value='Đang đọc kênh cập nhật…')
         self._layout()
-        self.source.trace_add('write', self.invalidate)
-        self.share.trace_add('write', self.invalidate_channel)
         self.root.after(80, self.handle_events)
         self.root.after(0, self.check)
 
@@ -61,14 +60,14 @@ class ServerTool:
         heading.pack(side='left', fill='x')
         ttk.Label(heading, text='Phát hành cập nhật', style='Surface.TLabel',
                   font=('Segoe UI', 19, 'bold')).pack(anchor='w')
-        ttk.Label(heading, text='Chọn bộ SoftIP hoàn chỉnh để phát hành qua mạng LAN.',
+        ttk.Label(heading, text='Mở tool để kiểm tra bản mới và phát hành qua mạng LAN.',
                   style='Meta.TLabel').pack(anchor='w', pady=(3, 0))
 
         versions = ttk.Frame(self.root, padding=14, style='Surface.TFrame')
         versions.pack(fill='x', pady=(0, 14))
         for column, (label, value) in enumerate([
             ('Đang phát hành (onedir)', self.current),
-            ('Bản đã chọn', self.selected),
+            ('Bản chờ phát hành', self.selected),
             ('Kênh chuyển tiếp', self.bridge),
         ]):
             versions.columnconfigure(column, weight=1)
@@ -78,29 +77,31 @@ class ServerTool:
         form = ttk.Frame(self.root, padding=14, style='Surface.TFrame')
         form.pack(fill='x')
         form.columnconfigure(0, weight=1)
-        self.inputs = []
-        for row, (label, variable) in enumerate([
-            ('Bộ SoftIP mới (thư mục chứa SoftIP.exe và _internal)', self.source),
-            ('Thư mục cập nhật trên máy chủ', self.share),
+        self.folder_buttons = []
+        for row, (label, folder) in enumerate([
+            ('Thư mục nhận bản mới', RELEASE_SOURCE),
+            ('Thư mục cập nhật trên máy chủ', RELEASE_SHARE),
         ]):
             ttk.Label(form, text=label, style='Surface.TLabel').grid(row=2*row, column=0, sticky='w')
-            entry = ttk.Entry(form, textvariable=variable)
+            entry = ttk.Entry(form)
+            entry.insert(0, str(folder))
+            entry.configure(state='readonly')
             entry.grid(row=2*row+1, column=0, sticky='ew', pady=(4, 12))
-            pick = ttk.Button(form, text='Chọn…', command=lambda item=variable: self.choose(item))
-            pick.grid(row=2*row+1, column=1, padx=(8, 0), pady=(4, 12))
-            self.inputs.extend((entry, pick))
+            button = ttk.Button(form, text='Mở thư mục', command=lambda path=folder: self.open_folder(path))
+            button.grid(row=2*row+1, column=1, padx=(8, 0), pady=(4, 12))
+            self.folder_buttons.append(button)
         ttk.Label(form, text='Nội dung thay đổi (có thể để trống)',
                   style='Surface.TLabel').grid(row=4, column=0, sticky='w')
         self.notes = tk.Text(form, height=3, undo=True, wrap='word', font=('Segoe UI', 10),
                              relief='solid', borderwidth=1, padx=6, pady=5)
         self.notes.grid(row=5, column=0, columnspan=2, sticky='ew', pady=(4, 0))
-        self.inputs.append(self.notes)
 
         actions = ttk.Frame(self.root)
         actions.pack(fill='x', pady=(12, 8))
         self.check_button = ttk.Button(actions, text='Kiểm tra', command=self.check)
         self.check_button.pack(side='left')
-        self.open_button = ttk.Button(actions, text='Mở kênh onedir', command=self.open_channel)
+        self.open_button = ttk.Button(actions, text='Mở kênh onedir',
+                                      command=lambda: self.open_folder(RELEASE_SHARE / 'onedir'))
         self.open_button.pack(side='left', padx=(8, 0))
         self.publish_button = ttk.Button(actions, text='Phát hành cập nhật', command=self.confirm_publish)
         self.publish_button.pack(side='right')
@@ -117,42 +118,23 @@ class ServerTool:
             return
         self.root.destroy()
 
-    def choose(self, variable):
-        directory = filedialog.askdirectory(parent=self.root, mustexist=True)
-        if directory:
-            variable.set(directory)
-            self.check()
-
-    def invalidate(self, *_):
-        self.checked = None
-        self.selected.set('—')
-        self.publish_button.state(['disabled'])
-        self.status.set('Bấm Kiểm tra để xác minh đường dẫn và phiên bản.')
-
-    def invalidate_channel(self, *_):
-        self.current.set('—')
-        self.bridge.set('—')
-        self.invalidate()
-
-    def open_channel(self):
+    def open_folder(self, folder):
         try:
-            channel = publisher.safe_local_path(Path(self.share.get().strip()) / 'onedir')
-            if not channel.is_dir():
+            folder = publisher.safe_local_path(folder)
+            if not folder.is_dir():
                 raise OSError()
-            os.startfile(str(channel))
+            os.startfile(str(folder))
         except (UpdateError, OSError):
-            messagebox.showerror('SoftIP · Máy chủ', 'Không mở được thư mục onedir đã chọn.', parent=self.root)
+            messagebox.showerror('SoftIP · Máy chủ', f'Không mở được thư mục:\n{folder}', parent=self.root)
 
     def check(self):
         if self.busy:
             return
-        share = Path(self.share.get().strip())
-        source = self.source.get().strip()
-
         def inspect():
-            current, bridge = publisher.current_versions(share)
+            current, bridge = publisher.current_versions(RELEASE_SHARE)
             self.events.put(('channel', (current, bridge)))
-            selected = publisher.candidate_version(Path(source)) if source else None
+            source = publisher.safe_local_path(RELEASE_SOURCE)
+            selected = publisher.candidate_version(source) if source.exists() and any(source.iterdir()) else None
             return current, selected
 
         self.checked = None
@@ -165,16 +147,15 @@ class ServerTool:
         if self.busy or not self.checked:
             return
         current, selected = self.checked
-        source, share = Path(self.source.get().strip()), Path(self.share.get().strip())
         notes = self.notes.get('1.0', 'end-1c').strip()
         if not messagebox.askyesno('Phát hành cập nhật',
-            f'Đưa SoftIP {selected} lên kênh onedir?\n\nPhiên bản hiện tại {current}\nThư mục {share}',
+            f'Đưa SoftIP {selected} lên kênh onedir?\n\nPhiên bản hiện tại {current}\nThư mục {RELEASE_SHARE}',
             default='no', parent=self.root):
             return
 
         def publish_selected():
             return publisher.publish(
-                source, share, notes, expected_current=current, expected_candidate=selected,
+                RELEASE_SOURCE, RELEASE_SHARE, notes, expected_current=current, expected_candidate=selected,
                 report=lambda message: self.events.put(('status', message)),
             )
 
@@ -200,7 +181,7 @@ class ServerTool:
 
     def set_busy(self, busy):
         self.busy = busy
-        for widget in (*self.inputs, self.check_button, self.open_button, self.publish_button):
+        for widget in (*self.folder_buttons, self.notes, self.check_button, self.open_button, self.publish_button):
             widget.configure(state='disabled' if busy else 'normal')
         if not busy and not self.checked:
             self.publish_button.state(['disabled'])
@@ -225,9 +206,9 @@ class ServerTool:
                     self.checked = result
                     self.status.set('Bộ SoftIP hợp lệ. Anh có thể bấm Phát hành cập nhật.')
                 elif selected:
-                    self.status.set('Bản đã chọn phải mới hơn phiên bản đang phát hành.')
+                    self.status.set('Bản chờ phát hành phải mới hơn phiên bản đang phát hành.')
                 else:
-                    self.status.set('Kênh onedir hợp lệ. Chọn thư mục bộ SoftIP khi có bản mới.')
+                    self.status.set('Chưa có bản mới trong thư mục BanMoi. Tool kiểm tra thư mục này mỗi lần mở.')
                 self.selected.set(selected or '—')
                 self.set_busy(False)
             elif action == 'publish':
