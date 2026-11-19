@@ -25,7 +25,7 @@ body.softip-dashboard #homeBack[hidden] {display:none!important}
 .softip-dashboard .home-wordmark {font-size:18px;font-weight:650;letter-spacing:-.5px;color:var(--home-ink)}
 .softip-dashboard .home-location {display:flex;align-items:center;justify-content:center;gap:13px;min-width:0}
 .softip-dashboard #homeCurrent {font-size:12px;color:var(--home-muted);white-space:nowrap}
-.softip-dashboard #homeBack {display:flex;align-items:center;gap:6px;border:1px solid var(--home-line);border-radius:7px;padding:5px 9px;min-height:26px;background:var(--home-glass);color:var(--home-ink);font:500 11px "Segoe UI",Arial,sans-serif;white-space:nowrap}
+.softip-dashboard #homeBack {display:flex;align-items:center;gap:6px;border:1px solid var(--home-line);border-radius:var(--ref-control-radius);padding:5px 9px;min-height:26px;background:var(--home-glass);color:var(--home-ink);font:500 11px "Segoe UI",Arial,sans-serif;white-space:nowrap}
 .softip-dashboard #homeBack svg {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .softip-dashboard #homeBack:hover {border-color:var(--home-accent);color:var(--home-accent)}
 .softip-dashboard #homeBack:focus-visible {outline:3px solid var(--home-accent);outline-offset:3px}
@@ -37,27 +37,27 @@ body.softip-dashboard #homeBack[hidden] {display:none!important}
 #softipHome .home-heading {display:grid;gap:28px;margin-bottom:24px}
 #softipHome h2 {margin:0 0 8px;font:650 32px/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:-.8px;color:var(--home-ink)}
 #softipHome .home-heading p {margin:0;color:var(--home-muted);font-size:14px;line-height:1.6}
-#softipHome .home-kinds {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;margin:0;border:1px solid var(--home-line);border-radius:12px;background:var(--home-glass)}
+#softipHome .home-kinds {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;margin:0;border:1px solid var(--home-line);border-radius:var(--ref-panel-radius);background:var(--home-glass)}
 #softipHome .home-kinds>span {display:block;margin:0;font:600 13px/1.4 "Segoe UI",Arial,sans-serif;color:var(--home-ink)}
 #softipHome .home-kinds>div {display:flex;gap:6px;align-items:center}
-#softipHome .home-kinds button {font:400 12px/1.3 "Segoe UI",Arial,sans-serif;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--home-muted);padding:10px 16px;min-height:38px;white-space:nowrap;box-shadow:none}
+#softipHome .home-kinds button {font:400 12px/1.3 "Segoe UI",Arial,sans-serif;border:1px solid transparent;border-radius:var(--ref-control-radius);background:transparent;color:var(--home-muted);padding:10px 16px;min-height:38px;white-space:nowrap;box-shadow:none}
 #softipHome .home-kinds button:not(.active):hover {color:var(--home-accent);background:var(--home-wash);border-color:var(--home-line)}
 #softipHome .home-kinds button.active {color:#fff;background:var(--home-accent);border-color:var(--home-accent);font-weight:600}
 html[data-softip-theme="dark"] #softipHome .home-kinds button.active {color:#10233b}
 #softipHome .home-functions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:auto;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 /* One scoped exception to the older shared "no button shadow" rule. */
-#softipHome .focus-stage {position:relative;box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:24px;min-height:184px;height:auto;width:100%;padding:28px;text-align:left;white-space:normal;border:1px solid var(--home-line);border-radius:16px;background:var(--home-glass);color:var(--home-ink);box-shadow:var(--home-shadow)!important;transform:none;transition:border-color .15s,background .15s,box-shadow .15s}
+#softipHome .focus-stage {position:relative;box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:24px;min-height:184px;height:auto;width:100%;padding:28px;text-align:left;white-space:normal;border:1px solid var(--home-line);border-radius:var(--ref-panel-radius);background:var(--home-glass);color:var(--home-ink);box-shadow:var(--home-shadow)!important;transform:none;transition:border-color .15s,background .15s,box-shadow .15s}
 #softipHome .focus-stage:hover {--home-shadow:var(--home-hover-shadow);border-color:var(--home-accent);background:#fff;transform:none}
 html[data-softip-theme="dark"] #softipHome .focus-stage:hover {background:#23374f}
 #softipHome .focus-stage:focus-visible,#softipHome .home-kinds button:focus-visible {outline:3px solid var(--home-accent);outline-offset:3px}
-#softipHome .home-card-icon {display:grid;place-items:center;flex-shrink:0;width:58px;height:58px;border:1px solid color-mix(in srgb,var(--home-accent) 18%,transparent);border-radius:14px;background:var(--home-wash);color:var(--home-accent)}
+#softipHome .home-card-icon {display:grid;place-items:center;flex-shrink:0;width:58px;height:58px;border:1px solid color-mix(in srgb,var(--home-accent) 18%,transparent);border-radius:var(--ref-group-radius);background:var(--home-wash);color:var(--home-accent)}
 #softipHome svg {fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #softipHome .home-card-icon svg {width:30px;height:30px}
 #softipHome .home-card-copy {display:block;flex:1;min-width:0}
 #softipHome .home-card-name {display:block;color:var(--home-ink);font:650 24px/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:-.5px}
 #softipHome .home-card-vn {display:block;margin-top:5px;color:var(--home-accent);font:600 13px/1.4 "Segoe UI",Arial,sans-serif}
 #softipHome .home-card-desc {display:block;margin-top:12px;color:var(--home-muted);font:400 13px/1.55 "Segoe UI",Arial,sans-serif}
-#softipHome .home-card-arrow {box-sizing:border-box;width:36px;height:36px;padding:9px;flex-shrink:0;border:1px solid var(--home-line);border-radius:50%;color:var(--home-muted)}
+#softipHome .home-card-arrow {box-sizing:border-box;width:36px;height:36px;padding:9px;flex-shrink:0;border:1px solid var(--home-line);border-radius:var(--ref-group-radius);color:var(--home-muted)}
 #softipHome .focus-stage:hover .home-card-arrow {color:var(--home-accent);border-color:var(--home-accent);background:var(--home-wash)}
 #softipHome .home-help {display:flex;align-items:center;gap:8px;margin:20px 0 0;font:400 12px/1.5 "Segoe UI",Arial,sans-serif;color:var(--home-muted)}
 #softipHome .home-help svg {width:15px;height:15px;flex-shrink:0}
@@ -97,7 +97,7 @@ html[data-softip-theme="dark"] #softipHome .focus-stage:hover {background:#23374
   #softipHome .home-functions {gap:12px}
   #softipHome .focus-stage {min-height:158px;flex-direction:column;align-items:flex-start;gap:10px;padding:16px}
   #softipHome .home-card-name {font-size:19px}
-  #softipHome .home-card-icon {width:33px;height:35px;background:var(--home-wash);border:1px solid var(--home-line);border-radius:8px}
+  #softipHome .home-card-icon {width:33px;height:35px;background:var(--home-wash);border:1px solid var(--home-line)}
   #softipHome .home-card-icon svg {width:23px;height:23px}
   #softipHome .home-card-vn {font-size:11px}
   #softipHome .home-card-desc {font-size:10px;margin-top:7px}
